@@ -1,0 +1,1020 @@
+#!/usr/bin/perl
+# /*
+#  * @(#) vitelle                                     0.0.22   27/11/2026
+#  *
+#  * Vitelle
+#  * Copyright (C) 2025-2026 Alberto Innocenti <lanky at tiscali dot it>
+#  *
+#  * This program is free software: you can redistribute it and/or modify
+#  * it under the terms of the GNU General Public License as published by
+#  * the Free Software Foundation, either version 3 of the License, or
+#  * (at your option) any later version.
+#  *
+#  * This program is distributed in the hope that it will be useful,
+#  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  * GNU General Public License for more details.
+#  *
+#  * You should have received a copy of the GNU General Public License
+#  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#  */
+
+# /*
+#  * Vitelle
+#  *
+#  *   A one file language, inspired by VTL-2, that compiles to C1316 VCPU.
+#  *
+#  * @version 0.0.22
+#  * @status  alpha
+#  * @author  Alberto Innocenti
+#  * @changelog
+#  *   2026-11-27(0.0.22) removed unused opcodes, defined an imperative set
+#  *   2026-11-25(0.0.21) bugfix in the tokenizer in getString and getNumber
+#  *   2026-11-24(0.0.20) now the Pratt Parser is finally table driven.
+#  *                      managed lhs_nud.
+#  *   2026-11-24(0.0.19) validated the parser, minor bufix in parseSystem.
+#  *                      It could be table driven in future, but for now it's ok.
+#  *   2026-11-19(0.0.18) improved tokenizer getNumber, fixed getString escapes
+#  *                      improved logs
+#  *   2026-11-13(0.0.17) no code changes, the code must be reviewed
+#  *                      documented, cleaned, but looks quite ok.
+#  *   2026-11-07(0.0.16) adapting to C1316, now we support utf8
+#  *   2026-07-30(0.0.15) observed strange behaviour in weekday.vit under the vala
+#  *                      version... wrong day, I cannot understand what happens.
+#  *                      in line with the last c1316 iteration
+#  *   2026-07-23(0.0.14) no more RNG,ITR,BRV, item!
+#  *   2026-07-16(0.0.13) adapted to ISA changes, no more FRS
+#  *   2026-04-16(0.0.12) bugfix in call and new unary '<' and '>'
+#  *   2026-04-13(0.0.11) changed the extension for compiled programs is .prg
+#  *   2026-04-09(0.0.10) refactor for making the tokenizer more compact
+#  *   2026-04-08(0.0.9) improved getNumber, getName, API change:
+#  *                     we have isEos instead of getComment
+#  *   2026-03-25(0.0.8) adapted to console API changes
+#  *   2026-03-25(0.0.7) adapted to list API changes
+#  *   2026-03-23(0.0.6) fixed the cenciovm path
+#  *   2026-03-23(0.0.5) BLK renamed to BRV
+#  *   2026-03-22(0.0.4) adapted to opcode reordering in the vm
+#  *   2026-03-19(0.0.3) added the "@" for key input, "?" is for 
+#  *                     char input
+#  *   2026-03-18(0.0.2) bugfix missing binary "^" in the compiler
+#  *   2026-03-18(0.0.1) first documented version
+#  * @notes
+#  *   nothing
+#  */
+
+package Token;
+use strict;
+use warnings;
+use utf8;
+
+sub new {
+  my $class = shift;
+  my ($pn, $ln, $kind, $value) = @_;
+  my $this = {
+    "pn" => $pn,
+    "ln" => $ln,
+    "kind" => $kind,
+    "value" => $value,
+  };
+  bless $this, $class;
+  return $this;
+}
+sub dump {
+  my $this = shift;
+  print STDERR $this->{"ln"} . "(" . $this->{"pn"} . ") ["
+    . $this->{"kind"} . "] `" . $this->{"value"} . "`\n";
+}
+package Tokenizer;
+use strict;
+use warnings;
+use utf8;
+
+sub isSpace {
+  my $ch = shift;
+  return ($ch eq "\f" || $ch eq "\t" || $ch eq " ");
+}
+sub isVariable {
+  my $ch = shift;
+  return ($ch ge 'A' && $ch le 'Z'); 
+}
+sub isName {
+  my $ch = shift;
+  return ($ch ge 'a' && $ch le 'z'); 
+}
+sub isDigit {
+  my $ch = shift;
+  return ($ch ge 0 && $ch le 9);
+}
+sub isSystem {
+  my $ch = shift;
+  return ($ch eq '?' || $ch eq '$' || $ch eq '@' || $ch eq '_' 
+    || $ch eq '!' || $ch eq '#' || $ch eq '\'');
+}
+sub isOperator {
+  my $ch = shift;
+  return ($ch eq '+' || $ch eq '-' || $ch eq '*' || $ch eq '/' 
+    || $ch eq '%' || $ch eq '^' || $ch eq '&' || $ch eq '|' 
+    || $ch eq '=' || $ch eq '~' || $ch eq '<' || $ch eq '>');
+}
+sub new {
+  my $class = shift;
+  my $this = {
+    "tokens" => [],
+    "pos" => 0,
+  };
+  bless $this, $class;
+  return $this;
+}
+sub append {
+  my $this = shift;
+  my $token = shift;
+  push(@{$this->{"tokens"}}, $token);
+  return undef;
+}
+sub isEol {
+  my $this = shift;
+  my $line = shift;
+  return $this->{"pos"} >= @$line;
+}
+sub isEos {
+  my $this = shift;
+  my ($pn, $ln, $line) = @_;
+  ++$this->{"pos"};
+  if ($this->isEol($line)) {
+    return 0;
+  }
+  if ($line->[$this->{"pos"}] ne ")") {
+    return 1;
+  }
+  $this->{"pos"} = @$line;
+  return 0;
+}
+sub getNumber {
+  my $this = shift;
+  my ($pn, $ln, $line) = @_;
+  my $content = $line->[$this->{"pos"}++];
+  my $dotsCount = 0;
+  while(1) {
+    last if ($this->isEol($line) 
+      || (!isDigit($line->[$this->{"pos"}]) && $line->[$this->{"pos"}] ne "."));
+    if ($line->[$this->{"pos"}] eq "." && ++$dotsCount > 1) {
+      die "Line $pn, invalid real number.\n";
+    }
+    $content .= $line->[$this->{"pos"}++];
+  }
+  if ($content =~ /\.$/) {
+    die "Line $pn, invalid real number.\n";
+  }
+  return $content;
+}
+sub getName {
+  my $this = shift;
+  my ($pn, $ln, $line) = @_;
+  my $content = $line->[$this->{"pos"}++];
+  while(1) {
+    last if ($this->isEol($line) || (!isName($line->[$this->{"pos"}]) 
+      && !isVariable($line->[$this->{"pos"}]) 
+      && !isDigit($line->[$this->{"pos"}]) && $line->[$this->{"pos"}] ne "." 
+      && $line->[$this->{"pos"}] ne "_"));
+    $content .= $line->[$this->{"pos"}++];
+  }
+  return $content;
+}
+sub getString {
+  my $this = shift;
+  my ($pn, $ln, $line) = @_;
+  my $content = "";
+  my $isEscape = 0;
+  ++$this->{"pos"};
+  while(1) {
+    if ($this->isEol($line)) {
+      die "Line $pn, unterminated string\n";
+    }
+    last if !$isEscape && $line->[$this->{"pos"}] eq "\"";
+    if (!$isEscape && $line->[$this->{"pos"}] eq "\\") {
+      $isEscape = 1;
+      $this->{"pos"}++;
+      next;
+    }
+    if ($isEscape) {
+      my $ch = $line->[$this->{"pos"}];
+      if ($ch eq "n") {
+        $content .= "\n";
+      } elsif ($ch eq "t") { 
+        $content .= "\t";
+      } elsif ($ch eq "r") { 
+        $content .= "\r";
+      } elsif ($ch eq "e") {
+        $content .= "\e";
+      } else {
+        $content .= $ch;
+      }
+      $isEscape = 0;
+    } else {
+      $content .= $line->[$this->{"pos"}];
+    }
+    $this->{"pos"}++;
+  }
+  $this->{"pos"}++;
+  return $content;
+}
+sub tokenize {
+  my $this = shift;
+  my $path = shift;
+  my $ln = 0;
+  my $pn = 0;
+  open(FD, '<:encoding(UTF-8)', $path) or die $!;
+  while (my $sline = <FD>) {
+    $sline =~ s/\r//mg;
+    $sline =~ s/\n//mg;
+    ++$pn;
+    if ($pn == 1 && substr($sline, 0, 2) eq "#!") {
+      next;
+    }
+    if ($sline eq "" || $sline =~ /^\s+?$/) {
+      next;
+    }
+    if ($sline =~ /^\s*\)/) {
+      next;
+    }
+    $this->append(Token->new($pn, ++$ln, "LINE", "$ln"));
+    my @wkline = split(//, $sline);
+    my $line = \@wkline;
+    for ($this->{"pos"} = 0; $this->{"pos"} < @$line;) {
+      my $ch = $line->[$this->{"pos"}];
+      if (isDigit($ch)) {
+        $this->append(Token->new($pn, $ln, "NUMBER", $this->getNumber($pn, $ln, $line)));
+      } elsif (isName($ch)) {
+        $this->append(Token->new($pn, $ln, "VARIABLE", $this->getName($pn, $ln, $line)));
+      } elsif ($ch eq "\"") {
+        $this->append(Token->new($pn, $ln, "STRING", $this->getString($pn, $ln, $line)));
+      } elsif (isSpace($ch)) {
+        $this->{"pos"}++;
+        next;
+      } elsif ($ch eq ";") {
+        if ($this->isEos($pn, $ln, $line)) {
+          $this->append(Token->new($pn, $ln, "EOS", "$ch"));
+          $this->append(Token->new($pn, ++$ln, "LINE", "$ln"));
+        }
+      } elsif (isVariable($ch)) {
+        $this->append(Token->new($pn, $ln, "VARIABLE", "$ch"));
+        $this->{"pos"}++;
+      } elsif (isSystem($ch)) {
+        $this->append(Token->new($pn, $ln, "SYSTEM", "$ch"));
+        $this->{"pos"}++;
+      } elsif (isOperator($ch)) {
+        $this->append(Token->new($pn, $ln, "OPERATOR", "$ch"));
+        $this->{"pos"}++;
+      } elsif ($ch eq ":") {
+        $this->append(Token->new($pn, $ln, "ITEM", "$ch"));
+        $this->{"pos"}++;
+      } elsif ($ch eq "(") {
+        $this->append(Token->new($pn, $ln, "PAREN_OPEN", "$ch"));
+        $this->{"pos"}++;
+      } elsif ($ch eq ")") {
+        $this->append(Token->new($pn, $ln, "PAREN_CLOSE", "$ch"));
+        $this->{"pos"}++;
+      } elsif ($ch eq "[") {
+        $this->append(Token->new($pn, $ln, "SQUARE_OPEN", "$ch"));
+        $this->{"pos"}++;
+      } elsif ($ch eq "]") {
+        $this->append(Token->new($pn, $ln, "SQUARE_CLOSE", "$ch"));
+        $this->{"pos"}++;
+      } elsif ($ch eq ",") {
+        $this->append(Token->new($pn, $ln, "EOE", "$ch"));
+        $this->{"pos"}++;
+      } else {
+        die "1, Invalid char `" . $ch . "` for the current context.\n";
+      }
+    }
+    $this->append(Token->new($pn, $ln, "EOS", "<eol>"));
+  }
+  $this->append(Token->new($pn, $ln, "END", "<end>"));
+  close(FD);
+  return $this->{"tokens"};
+}
+package Node;
+use strict;
+use warnings;
+use utf8;
+
+sub new {
+  my $class = shift;
+  my $token = shift;
+  my @kids = @_;
+  my $this = {
+    "token" => $token,
+    "kids" => \@kids,
+  };
+  bless $this, $class;
+  return $this;
+}
+package Parser;
+use strict;
+use warnings;
+use utf8;
+my $lbp = {
+  "_PREFIX"   => 8, "OPERATOR^"   => 7,
+  "OPERATOR*" => 6, "OPERATOR/"   => 6,
+  "OPERATOR%" => 6, "OPERATOR+"   => 5,
+  "OPERATOR-" => 5, "OPERATOR<"   => 4,
+  "OPERATOR>" => 4, "OPERATOR="   => 3,
+  "OPERATOR~" => 3, "OPERATOR&"   => 2,
+  "OPERATOR|" => 1, "_EXPRESSION" => 0,
+};
+my $nud = {
+  "VARIABLE"   => sub { my ($parser, $token) = @_; return $parser->parseVariable($token); },
+  "SYSTEM"     => sub { my ($parser, $token) = @_; return $parser->parseSystem($token); },
+  "ITEM"       => sub { my ($parser, $token) = @_; return $parser->parseItem($token); },
+  "NUMBER"     => sub { my ($parser, $token) = @_; return $parser->parseNumber($token); },
+  "STRING"     => sub { my ($parser, $token) = @_; return $parser->parseString($token); },
+  "PAREN_OPEN" => sub { my ($parser, $token) = @_; return $parser->parseGroup($token); },
+  "OPERATOR-"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR~"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR&"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR*"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR%"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR/"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR^"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR<"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); },
+  "OPERATOR>"  => sub { my ($parser, $token) = @_; return $parser->parsePrefix($token); }
+};
+my $lhs_nud = {
+  "VARIABLE"   => $nud->{"VARIABLE"},
+  "SYSTEM"     => $nud->{"SYSTEM"},
+  "ITEM"       => $nud->{"ITEM"},
+  "OPERATOR*"  => $nud->{"OPERATOR*"},
+  "OPERATOR&"  => $nud->{"OPERATOR&"},
+};
+my $led = {
+  "OPERATOR+"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR-"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR*"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR/"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR%"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR^"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 1); },
+  "OPERATOR&"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR|"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR="  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR~"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR<"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); },
+  "OPERATOR>"  => sub { my ($parser, $token, $left) = @_; return $parser->parseInfix($left, $token, 0); }
+};
+sub getPrecedence {
+  my $token = shift;
+  defined $token or die "unexpected end of token stream";
+  my $key = $token->{"kind"} . $token->{"value"};
+  if (exists $lbp->{$key}) {
+    return $lbp->{$key};
+  }
+  return 0;
+}
+sub match {
+  my $token = shift;
+  my $kind = shift;
+  my $value = shift || undef;
+  if ($token->{"kind"} ne $kind) {
+    return 0;
+  }
+  return ((defined $value) ? $token->{"value"} eq $value : 1);
+}
+sub new {
+  my $class = shift;
+  my $this = {
+    "tokens" => [],
+  };
+  bless $this, $class;
+  return $this;
+}
+sub peek {
+  my $this = shift;
+  return $this->{"tokens"}->[0];
+}
+sub consume {
+  my $this = shift;
+  my $kind = shift || undef;
+  my $token = shift(@{$this->{"tokens"}});
+  if (defined $kind && $token->{"kind"} ne $kind) {
+    die "expected $kind, got ".$token->{"kind"}. "\n";
+  }
+  return $token;
+}
+sub handle {
+  my $this = shift;
+  my $table = shift;
+  my $token = shift;
+  my $left = shift;
+  my $key = $token->{"kind"};
+  if ($key eq "OPERATOR") {
+    $key .= $token->{"value"};
+  }
+  if (!exists $table->{$key}) {
+    return undef; ####die "unexpected key `$key`\n";
+  }
+  return &{$table->{$key}}($this, $token, $left);
+}
+sub parseCall {
+  my ($this, $token) = @_;
+  if (match($this->peek(), "SQUARE_CLOSE")) {
+    $this->consume(); # discard the close paren
+    return Node->new($token);
+  }
+  my @expressions = ();
+  while (1) {
+    push(@expressions, $this->parseExpression($lbp->{"_EXPRESSION"}));
+    my $next = $this->peek();
+    if (match($next, "EOE")) {
+      $this->consume();
+    } elsif (match($next, "SQUARE_CLOSE")) {
+      $this->consume();
+      last;
+    } else {
+      die "expected `,` or `]`";
+    }
+  }
+  return Node->new($token, @expressions);
+}
+sub parseVariable {
+  my ($this, $token) = @_;
+  if (match($this->peek(), "SQUARE_OPEN")) {
+    my $open = $this->consume();
+    return $this->parseCall(Token->new($open->{"pn"}, $open->{"ln"}, $open->{"kind"}, $token->{"value"}));
+  }
+  return Node->new($token);
+}
+sub parseSystem {
+  my ($this, $token) = @_;
+  return Node->new($token); 
+}
+sub parseItem {
+  my ($this, $token) = @_;
+  my $expression = $this->parseExpression($lbp->{"_EXPRESSION"});
+  my $identifier = Node->new(Token->new(0,0,"VARIABLE", "VIT_ARRAY"));
+  if (match($this->peek(), "PAREN_OPEN")) {
+    $this->consume();
+    $identifier = $this->parseIdentifier();
+  }
+  $this->consume("PAREN_CLOSE");
+  return Node->new($token, $expression, $identifier);
+}
+sub parseNumber {
+  my ($this, $token) = @_;
+  return Node->new($token);
+}
+sub parseString {
+  my ($this, $token) = @_;
+  return Node->new($token);
+}
+sub parseGroup {
+  my ($this, $token) = @_;
+  my $next = $this->peek();
+  if (match($next, "PAREN_CLOSE")) {
+    $this->consume();
+    return Node->new($next);
+  } else {
+    my $expression = $this->parseExpression($lbp->{"_EXPRESSION"});
+    $this->consume("PAREN_CLOSE");
+    return $expression;
+  }
+}
+sub parsePrefix {
+  my ($this, $token) = @_;
+  if ($token->{"value"} eq "&") { # // managing system modifiers
+    my $next = $this->consume("SYSTEM"); # // get the expected system token
+    my $operand = $this->parseSystem($next); # // create the system node
+    # /*
+    #  * It's convenient to create a brand new composed token, for example:
+    #  * &? will be stored as is, the operend is kept for reference
+    #  */
+    $next->{"value"} = $token->{"value"} . $next->{"value"};
+    return Node->new($next, $operand);
+  }
+  my $operand = $this->parseExpression($lbp->{"_PREFIX"});
+  return Node->new($token, $operand);
+}
+sub parseInfix {
+  my ($this, $left, $token, $isRight) = @_;
+  my $right = $this->parseExpression(getPrecedence($token) - ($isRight ? 1 : 0));
+  return Node->new($token, $left, $right);
+}
+sub parseExpression {
+  my $this = shift;
+  my $precedence = shift;
+  my $token = $this->consume();
+  my $left = $this->handle($nud, $token);
+  if (!defined $left) {
+    print STDERR "- Error -\n";
+    $token->dump();
+    die "Unexpected prefix token\n";
+  }
+  while ($precedence < getPrecedence($this->peek())) {
+    $token = $this->consume();
+    $left = $this->handle($led, $token, $left);
+    if (!defined $left) {
+      print STDERR "- Error -\n";
+      $token->dump();
+      die "Unexpected infix token\n";
+    }
+  }
+  return $left;
+}
+sub parseIdentifier {
+  my ($this) = @_;
+  my $token = $this->consume();
+  my $left = $this->handle($lhs_nud, $token);
+  if (!defined $left) {
+    print STDERR "- Error -\n";
+    $token->dump();
+    die "Unexpected prefix token\n";
+  }
+  return $left;
+}
+sub parseStatement {
+  my $this = shift;
+  my $line = $this->consume("LINE");
+  my $left = $this->parseIdentifier();
+  my $right = $this->parseExpression($lbp->{"_EXPRESSION"});
+  $this->consume("EOS");
+  return Node->new($line, $left, $right);
+}
+sub parse {
+  my $this = shift;
+  my $tokens = shift;
+  $this->{"tokens"} = $tokens;
+  my $nodes = [];
+  while(1) {
+    my $node = $this->parseStatement();
+    push(@$nodes, $node);
+    if (match($this->{"tokens"}->[0], "END")) {
+      last;
+    }
+  }
+  return $nodes;
+}
+package Compiler;
+use strict;
+use warnings;
+use utf8;
+my $SYMBOLS_PATH = '@SHARE@' . "/vitelle.sym";
+my $HLT = "00";
+my $XNR = "02";
+my $SYS = "04";
+my $PSH = "05";
+my $POP = "06";
+my $JMP = "07";
+my $JMS = "08";
+my $BRF = "12";
+my $BRT = "13";
+my $VRM = "19";
+my $VRS = "20";
+my $VRG = "21";
+my $F64 = "0";
+my $I32 = "5";
+my $STR = "e"; #14;
+my $symbols = {};
+sub new {
+  my $class = shift;
+  my $this = {};
+  bless($this, $class);
+  $this->{"knownData"} = { };
+  $this->{"data"} = [ ];
+  $this->{"dataCount"} = @{$this->{"data"}};
+  $this->initBegin();
+  $this->initEnd();
+  $this->loadSymbols();
+  return $this;
+}
+sub loadSymbols {
+  my $this = shift;
+  $symbols = {};
+  open(my $fd, '<:encoding(UTF-8)', $SYMBOLS_PATH) or die $!;
+  while (my $line = readline($fd)) {
+    $line =~ s/\r//mg;
+    $line =~ s/\n//mg;
+    if ($line =~ /^#/ || $line =~ /^\s*$/) {
+      next;
+    }
+    my @parts = split(/\s*\:\s*/, $line);
+    my $count = @parts;
+    if ($count != 2) {
+      die "bad symbol $line\n";
+    }
+    $symbols->{$parts[0]} = int(substr($parts[1], 1));
+  }
+  close($fd);
+}
+sub initBegin {
+  my $this = shift;
+  $this->{"pc"} = 0;
+  $this->{"addresses"} = {};
+  return undef;
+}
+sub initEnd {
+  my $this = shift;
+  $this->{"anchors"} = {};
+  $this->{"variables"} = {};
+}
+sub lineSafeEncode {
+  my $value = shift;
+  $value =~ s/\%/\%5/g;
+  $value =~ s/\r/\%d/g;
+  $value =~ s/\n/\%a/g;
+  $value =~ s/\0/\%0/g;
+  return $value;
+}
+sub setData {
+  my $this = shift;
+  my $node = shift;
+  my $value = shift;
+  my $valueType = shift;
+  if ($valueType eq $STR) {
+    $value = lineSafeEncode($value);
+    #$value = encode_base64(encode("UTF-8", $value), "");
+  }
+  my $dataCount = @{$this->{"data"}};
+  if (exists $this->{"knownData"}->{$valueType.$value}) {
+    return $this->{"knownData"}->{$valueType.$value};
+  }
+  $this->{"knownData"}->{$valueType.$value} = $dataCount;
+  push(@{$this->{"data"}}, $valueType.$value);
+  return $dataCount;
+}
+sub emitOpcode {
+  my ($this, $writer, $opcode, $value) = @_;
+  $this->{"pc"}++;
+  my $op = chr(int($opcode) + 36);
+  print $writer $op . ($value == -1 ? "" : "" . $value) . "\n";
+}
+sub patchInstruction {
+  my ($this, $patchAddress) = @_;
+  $this->{"addresses"}->{$patchAddress} = $this->{"pc"};
+}
+sub compileNumber {
+  my ($this, $writer, $node) = @_;
+  $this->emitOpcode($writer, $PSH, $this->setData($node, $node->{"token"}->{"value"}, $F64));
+  return undef;
+}
+sub compileString {
+  my ($this, $writer, $node) = @_;
+  $this->emitOpcode($writer, $PSH, $this->setData($node, $node->{"token"}->{"value"}, $STR));
+  return undef;
+}
+sub compileList {
+  my ($this, $writer, $node) = @_;
+  $this->emitOpcode($writer, $SYS, $symbols->{"list.make"} << 8 | 0);
+  return undef;
+}
+sub compileVariable {
+  my ($this, $writer, $node) = @_;
+  $this->emitOpcode($writer, $VRG, $this->setData($node, $node->{"token"}->{"value"}, $STR));
+}
+sub compileSystem {
+  my ($this, $writer, $node) = @_;
+  if ($node->{"token"}->{"value"} eq "?") {
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.getLine"} << 8 | 0);
+    $this->emitOpcode($writer, $SYS, $symbols->{"text.toReal"} << 8 | 1);
+  } elsif ($node->{"token"}->{"value"} eq "&?") {
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.getLine"} << 8 | 0);
+  } elsif ($node->{"token"}->{"value"} eq "\$") {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, "0.0", $F64));
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.getCode"} << 8 | 1);
+  } elsif ($node->{"token"}->{"value"} eq "&\$") {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, "1.0", $F64));
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.getCode"} << 8 | 1);
+  } elsif ($node->{"token"}->{"value"} eq "\@") {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, "2.0", $F64));
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.getCode"} << 8 | 1);
+  } elsif ($node->{"token"}->{"value"} eq "&\@") {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, "3.0", $F64));
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.getCode"} << 8 | 1);
+  } elsif ($node->{"token"}->{"value"} eq "_") {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, 0, $F64));
+  } elsif ($node->{"token"}->{"value"} eq "!") {
+    $this->emitOpcode($writer, $VRG, $this->setData($node, "!", $STR));
+  } elsif ($node->{"token"}->{"value"} eq "#") {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, $this->{"pc"}, $F64));
+  } elsif ($node->{"token"}->{"value"} eq "'") {
+    $this->emitOpcode($writer, $SYS, $symbols->{"math.random"} << 8 | 0);
+  } else {
+    die "Bad system variable `" . $node->{"token"}->{"value"} . "`.\n";
+  }
+  return undef;
+}
+sub compileItem {
+  my ($this, $writer, $node) = @_;
+  $this->compileExpression($writer, $node->{"kids"}->[1]);
+  $this->compileExpression($writer, $node->{"kids"}->[0]);
+  $this->emitOpcode($writer, $SYS, $symbols->{"list.select"} << 8 | 2);
+  return undef;
+}
+sub compileOperator {
+  my ($this, $writer, $node) = @_;
+  my $count = @{$node->{"kids"}};
+  if ($count == 1) {
+    $this->compileExpression($writer, $node->{"kids"}->[0]);
+    if ($node->{"token"}->{"value"} eq "-") {
+      $this->emitOpcode($writer, $PSH, $this->setData($node, -1, $F64));
+      $this->emitOpcode($writer, $SYS, $symbols->{"real.mul"} << 8 | 2);
+    } elsif ($node->{"token"}->{"value"} eq "*") {
+      $this->emitOpcode($writer, $SYS, $symbols->{"list.count"} << 8 | 1);
+    } elsif ($node->{"token"}->{"value"} eq "%") {
+      $this->emitOpcode($writer, $SYS, $symbols->{"text.join"} << 8 | 1);
+    } elsif ($node->{"token"}->{"value"} eq "/") {
+      $this->emitOpcode($writer, $SYS, $symbols->{"text.split"} << 8 | 1);
+    } elsif ($node->{"token"}->{"value"} eq "~") {
+      $this->emitOpcode($writer, $XNR, 0);
+    } elsif ($node->{"token"}->{"value"} eq "^") {
+      $this->emitOpcode($writer, $SYS, $symbols->{"math.truncate"} << 8 | 1);
+    } elsif ($node->{"token"}->{"value"} eq "<") {
+      $this->emitOpcode($writer, $SYS, $symbols->{"text.ord"} << 8 | 1);
+    } elsif ($node->{"token"}->{"value"} eq ">") {
+      $this->emitOpcode($writer, $SYS, $symbols->{"text.chr"} << 8 | 1);
+    } else {
+      die "Bad unary operator `" . $node->{"token"}->{"value"} . "`.\n";
+    }
+  } elsif ($count == 2) {
+    if ($node->{"token"}->{"value"} eq "&") {
+      $this->compileExpression($writer, $node->{"kids"}->[0]);
+      my $branchAddress = $this->{"pc"};
+      $this->emitOpcode($writer, $BRF, -1);
+      # POP
+      $this->emitOpcode($writer, $POP, 0);
+      $this->compileExpression($writer, $node->{"kids"}->[1]);
+      $this->patchInstruction($branchAddress);
+      $this->emitOpcode($writer, $XNR, 1);
+    } elsif ($node->{"token"}->{"value"} eq "|") {
+      $this->compileExpression($writer, $node->{"kids"}->[0]);
+      my $branchAddress = $this->{"pc"};
+      $this->emitOpcode($writer, $BRT, -1);
+      # POP
+      $this->emitOpcode($writer, $POP, 0);
+      $this->compileExpression($writer, $node->{"kids"}->[1]);
+      $this->patchInstruction($branchAddress);
+      $this->emitOpcode($writer, $XNR, 1);
+    } else {
+      $this->compileExpression($writer, $node->{"kids"}->[0]);
+      $this->compileExpression($writer, $node->{"kids"}->[1]);
+      if ($node->{"token"}->{"value"} eq "=") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.eq"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "~") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.ne"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "<") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.lt"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq ">") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.gt"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "+") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.add"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "-") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.sub"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "*") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.mul"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "/") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.div"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "%") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"real.mod"} << 8 | 2);
+      } elsif ($node->{"token"}->{"value"} eq "^") {
+        $this->emitOpcode($writer, $SYS, $symbols->{"math.power"} << 8 | 2);
+      } else {
+        die "Bad binary operator `" . $node->{"token"}->{"value"} . "`.\n";
+      }
+    }
+  } else {
+    die "Internal error expected 1 or 2 got: `" . $count . "`.\n";
+  }
+  return undef;
+}
+sub compileCall {
+  my ($this, $writer, $node) = @_;
+  my $count = 0;
+  foreach my $kid (@{$node->{"kids"}}) {
+    $this->compileExpression($writer, $kid);
+    ++$count;
+  }
+  my $method = $node->{"token"}->{"value"};
+  my $dotIdx = index($method, '.');
+  if ($dotIdx == -1) {
+    $method = "math." . $method;
+  }
+  $this->emitOpcode($writer, $SYS, $symbols->{$method} << 8 | $count );
+  return undef;
+}
+sub compileExpression {
+  my ($this, $writer, $node) = @_;
+  if ($node->{"token"}->{"kind"} eq "NUMBER") {
+    $this->compileNumber($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "STRING") {
+    $this->compileString($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "PAREN_CLOSE") {
+    $this->compileList($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "VARIABLE") {
+    $this->compileVariable($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "SYSTEM") {
+    $this->compileSystem($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "ITEM") {
+    $this->compileItem($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "OPERATOR") {
+    $this->compileOperator($writer, $node);
+  } elsif ($node->{"token"}->{"kind"} eq "SQUARE_OPEN") {
+    $this->compileCall($writer, $node);
+  } else {
+    die "Bad expression `" . $node->{"token"}->{"kind"} . "`.\n";
+  }
+  return undef;
+}
+sub compileLhsVariable {
+  my ($this, $writer, $node, $right) = @_;
+  my $variable = $node->{"token"}->{"value"};
+  if (exists $this->{"anchors"}->{$variable}) {
+    die "Variable `$variable` already defined as anchor.\n";
+  }
+  $this->{"variables"}->{$variable} = 1;
+  $this->compileExpression($writer, $right);
+  $this->emitOpcode($writer, $VRS, $this->setData($node, $variable, $STR));
+  return undef;
+}
+sub compileLhsSystem {
+  my ($this, $writer, $node, $right) = @_;
+  if ($node->{"token"}->{"value"} eq "?") {
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.print"} << 8 | 1);
+    $this->emitOpcode($writer, $POP, 0);
+  } elsif ($node->{"token"}->{"value"} eq "&?") {
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $PSH, $this->setData($node, "\n", $STR));
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.print"} << 8 | 2);
+    $this->emitOpcode($writer, $POP, 0);
+  } elsif ($node->{"token"}->{"value"} eq "\$") {
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $SYS, $symbols->{"console.printCode"} << 8 | 1);
+    $this->emitOpcode($writer, $POP, 0);
+  } elsif ($node->{"token"}->{"value"} eq "_") {
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $POP, 0);
+  } elsif ($node->{"token"}->{"value"} eq "!") {
+    if ($right->{"token"}->{"kind"} ne "VARIABLE") {
+      die "Anchors need a `VARIABLE`, got a `" . $right->{"token"}->{"kind"} . "`.\n";
+    }
+    my $anchor = $right->{"token"}->{"value"};
+    if (exists $this->{"anchors"}->{$anchor} || exists $this->{"variables"}->{$anchor}) {
+      die "Anchor `$anchor` already defined.\n";
+    }
+    $this->{"anchors"}->{$anchor} = $this->{"pc"};
+  } elsif ($node->{"token"}->{"value"} eq "#") {
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $BRT, $this->{"pc"} + 3);
+    # POP
+    $this->emitOpcode($writer, $POP, 0);
+    $this->emitOpcode($writer, $JMP, $this->{"pc"} + 5);
+    $this->emitOpcode($writer, $PSH, $this->setData($node, $this->{"pc"} + 4, $I32));
+    $this->emitOpcode($writer, $VRS, $this->setData($node, "!", $STR));
+    $this->emitOpcode($writer, $JMS, 0);
+    $this->emitOpcode($writer, $POP, 0);
+  } elsif ($node->{"token"}->{"value"} eq "'") {
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $SYS, $symbols->{"math.seed"} << 8 | 1);
+    $this->emitOpcode($writer, $POP, 0);
+  } else {
+    die "Bad system variable `" . $node->{"token"}->{"value"} . "`.\n";
+  }
+  return undef;
+}
+sub compileLhsItem {
+  my ($this, $writer, $node, $right) = @_;
+  $this->compileExpression($writer, $node->{"kids"}->[1]);
+  $this->compileExpression($writer, $node->{"kids"}->[0]);
+  $this->compileExpression($writer, $right);
+  $this->emitOpcode($writer, $SYS, $symbols->{"list.update"} << 8 | 3);
+  $this->emitOpcode($writer, $POP, 0);
+  return undef;
+}
+sub compileLhsOperator {
+  my ($this, $writer, $node, $right) = @_;
+  if ($node->{"token"}->{"value"} eq "*") {
+    $this->compileExpression($writer, $node->{"kids"}->[0]);
+    $this->compileExpression($writer, $right);
+    $this->emitOpcode($writer, $SYS, $symbols->{"list.resize"} << 8 | 2);
+    $this->emitOpcode($writer, $POP, 0);
+  } else {
+    die "Bad lhs operator `" . $node->{"token"}->{"kind"} . "`.\n";
+  }
+  return undef;
+}
+sub compileStatement {
+  my ($this, $writer, $node) = @_;
+  if ($node->{"kids"}->[0]->{"token"}->{"kind"} eq "VARIABLE") {
+    $this->compileLhsVariable($writer, $node->{"kids"}->[0], $node->{"kids"}->[1]);
+  } elsif ($node->{"kids"}->[0]->{"token"}->{"kind"} eq "SYSTEM") {
+    $this->compileLhsSystem($writer, $node->{"kids"}->[0], $node->{"kids"}->[1]);
+  } elsif ($node->{"kids"}->[0]->{"token"}->{"kind"} eq "ITEM") {
+    $this->compileLhsItem($writer, $node->{"kids"}->[0], $node->{"kids"}->[1]);
+  } elsif ($node->{"kids"}->[0]->{"token"}->{"kind"} eq "OPERATOR") {
+    $this->compileLhsOperator($writer, $node->{"kids"}->[0], $node->{"kids"}->[1]);
+  } else {
+    die "Bad statement `" . $node->{"kids"}->[0]->{"token"}->{"kind"} . "`.\n";
+  }
+  return undef;
+}
+sub compileScript {
+  my ($this, $writer, $node) = @_;
+  # /* setting the ret variable, for coming back from subs */
+  $this->emitOpcode($writer, $PSH, $this->setData($node, 0, $F64));
+  $this->emitOpcode($writer, $VRM, $this->setData($node, "!", $STR));
+  # /* setting the default array */
+  $this->emitOpcode($writer, $SYS, $symbols->{"list.make"} << 8 | 0);
+  $this->emitOpcode($writer, $VRM, $this->setData($node, "VIT_ARRAY", $STR));
+  foreach my $kid (@$node) {
+    $this->compileStatement($writer, $kid);
+    if($kid->{"token"}->{"kind"} eq "EOS") {
+      last;
+    }
+  }
+  $this->emitOpcode($writer, $HLT, 0);
+  return undef;
+}
+sub compile {
+  my $this = shift;
+  my $node = shift;
+  my $cxe_path = shift;
+  my $writer;
+  open($writer, '>:encoding(UTF-8)', "$cxe_path.tmp") or die $!;
+  $this->compileScript($writer, $node);
+  close($writer);
+  $this->initBegin();
+  open($writer, '>:encoding(UTF-8)', "$cxe_path.tmp") or die $!;
+  my @variables = sort(keys %{$this->{"variables"}});
+  my $variables_count = @variables;
+  foreach my $variable (@variables) {
+    $this->emitOpcode($writer, $PSH, $this->setData($node, 0, $F64));
+    $this->emitOpcode($writer, $VRM, $this->setData($node, $variable, $STR));
+  }
+  my @anchors = sort(keys %{$this->{"anchors"}});
+  my $anchors_count = @anchors;
+  foreach my $anchor (@anchors) {
+    my $ref = $this->{"anchors"}->{$anchor};
+    $this->emitOpcode($writer, $PSH, $this->setData($node, $ref + (2 * $anchors_count) + (2 * $variables_count), $F64));
+    $this->emitOpcode($writer, $VRM, $this->setData($node, $anchor, $STR));
+  }
+  $this->initEnd();
+  $this->compileScript($writer, $node);
+  close($writer);
+  open(my $reader, '<:encoding(UTF-8)', "$cxe_path.tmp") or die $!;
+  open($writer, '>:encoding(UTF-8)', "$cxe_path") or die $!;
+  print $writer "CXE802\n";
+  my $count = @{$this->{"data"}};
+  print $writer ($count - $this->{"dataCount"}) . "\n";
+  for (my $i = $this->{"dataCount"}; $i < $count; ++$i) {
+    print $writer $this->{"data"}->[$i] . "\n";
+  }
+  my $pc = 0;
+  while (my $line = <$reader>) {
+    chomp($line);
+    if (exists $this->{"addresses"}->{$pc}) {
+      my $value = $this->{"addresses"}->{$pc};
+      print $writer $line . $value . "\n";
+    } else {
+      print $writer $line . "\n";
+    }
+    ++$pc;
+  }
+  close($writer);
+  close($reader);
+  unlink("$cxe_path.tmp");
+  return undef;
+}
+package main;
+use strict;
+use warnings;
+use utf8;
+my $VM = ["vitvm"];
+sub run {
+  my $path = shift;
+  my $cxe_path = $path;
+  $cxe_path =~ s/\.vit$/\.cxe/;
+  my $tokenizer = Tokenizer->new();
+  my $tokens = $tokenizer->tokenize($path);
+  if (@{$tokens} < 2) {
+    print STDERR "Nothing to to.\n";
+    return 0;
+  }
+  my $parser = Parser->new();
+  my $ast = $parser->parse($tokens);
+  my $compiler = Compiler->new();
+  $compiler->compile($ast, $cxe_path);
+  my $rv = system(@$VM, $cxe_path);
+  unlink($cxe_path);
+  if ($rv != 0) {
+    print STDERR "KO($rv)\n";
+  }
+  return $rv;
+}
+sub main {
+  my $args = shift;
+  my $argc = @$args;
+  if ($argc == 0) {
+    print "vitelle script.vit\n";
+    return 64;
+  } elsif ($argc == 1) {
+    return run($args->[0]);
+  }
+}
+exit main(\@ARGV);
