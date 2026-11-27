@@ -1,22 +1,22 @@
 /*
- * @(#) frame.vala                                    0.1.0    07/11/2026
+ * @(#) frame.vala                                    0.1.1    27/11/2026
  *
- * C1316 Execution Engine
- * 
+ * Vitvm
+ *
  * Copyright (C) 2025-2026 Alberto Innocenti <lanky at tiscali dot it>
- * 
+ *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
+ * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*
@@ -24,10 +24,11 @@
  *
  *   C1316 internal hash table.
  *
- * @version 0.1.0
+ * @version 0.1.1
  * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-11-27(0.1.1) switched to gpl3
  *   2026-11-07(0.1.0) gone beta, removed unused features like yields
  *                     and signals, because we do not use them here.
  *   2026-11-06(0.0.10) adapting to c1316 0.0.140

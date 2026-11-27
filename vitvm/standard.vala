@@ -1,22 +1,22 @@
 /*
- * @(#) standard.vala                                 0.0.10   10/11/2026
+ * @(#) standard.vala                                 0.0.11   27/11/2026
  *
- * C1316 Execution Engine
- * 
+ * Vitvm
+ *
  * Copyright (C) 2025-2026 Alberto Innocenti <lanky at tiscali dot it>
- * 
+ *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
+ * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*
@@ -24,10 +24,11 @@
  *
  *   Vitelle standard library.
  *
- * @version 0.0.10
+ * @version 0.0.11
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-11-27(0.0.11) switched to gpl3
  *   2026-11-10(0.0.10) added flush stdout, adapted to libconsole changes, 
  *                      coded print_code in vala
  *   2026-11-06(0.0.9) now we have a coherent set of low level api
@@ -111,10 +112,6 @@ public class Standard {
   }
   public static Atom math_min(Vec stack, int sp, int count) { return Atom.by_double(double.min(stack.content[sp].as_double, stack.content[sp + 1].as_double)); }
   public static Atom math_max(Vec stack, int sp, int count) { return Atom.by_double(double.max(stack.content[sp].as_double, stack.content[sp + 1].as_double)); }
-
-
-  //public static Atom math_round(Vec stack, int sp, int count) { return Atom.by_double((double)(int)stack.content[sp].as_double); }
-  //public static Atom math_truncate(Vec stack, int sp, int count) { return Atom.by_double((double)(int)stack.content[sp].as_double); }
   public static Atom math_seed(Vec stack, int sp, int count) {
     Random.set_seed((int)stack.content[sp].as_double);
     return Atom.by_double(1.0);

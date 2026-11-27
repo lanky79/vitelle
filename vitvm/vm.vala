@@ -1,22 +1,22 @@
 /*
- * @(#) vm.vala                                       0.0.20   10/11/2026
+ * @(#) vm.vala                                       0.0.21   27/11/2026
  *
- * C1316 Execution Engine
- * 
+ * Vitvm
+ *
  * Copyright (C) 2025-2026 Alberto Innocenti <lanky at tiscali dot it>
- * 
+ *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
+ * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*
@@ -24,10 +24,11 @@
  *
  *   The vm and entry point.
  *
- * @version 0.0.20
+ * @version 0.0.21
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-11-27(0.0.21) switched to gpl3
  *   2026-11-10(0.0.20) libconsole review
  *   2026-11-07(0.0.19) a stripped down vm that supports only the opcodes
  *                      needed by Vitelle
@@ -91,7 +92,7 @@ public errordomain VirtualMachineError {
   INVALID_METHOD
 }
 public class VirtualMachine {
-  public const string VERSION = "0.0.20";
+  public const string VERSION = "0.0.21";
   public const uint8 FRAME_CALL = 1;
   public const uint8 FRAME_LOOP = 2;
   public const int VAR_BRANCH = -2;
