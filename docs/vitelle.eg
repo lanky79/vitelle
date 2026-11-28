@@ -1,0 +1,111 @@
+(*
+ * @(#) vitelle.eg                                    1.0.0    24/11/2026
+ *)
+
+(*
+ *   Vitelle Programming Language grammar
+ *
+ *   Very Itchy Tiny Engaging Little Language Extended
+ * 
+ * @version 1.0.0
+ * @status  stable
+ * @author  Alberto Innocenti
+ * @changelog
+ *   2026-11-24(1.0.0) added resizable, the grammar is complete.
+ *   2026-04-16(0.1.8) another bugix call "(" conflicts with item, fixed using "[", "]"
+ *   2026-04-16(0.1.7) late addition, unary < means ord, unary > means chr.
+ *   2026-04-09(0.1.6) rolled back power
+ *   2026-04-09(0.1.5) fixed power to be described as right associative
+ *   2026-04-09(0.1.4) fixed a typo in unary, bugfix in call, removed space
+ *   2026-04-08(0.1.3) no code changes: −3^2 = −(3^2) = -9 exponent MUST be higher than unary,
+ *                     ffi renamed to call.
+ *   2026-04-08(0.1.2) the root was called script, but Vitelle is not a scripting language: changed to program,
+ *                     eos fixed because if the ";" closes the statement we enter again in the program rule
+ *                     where a comment is supported.
+ *                     Introduced new rules for clarity (assignment, rhs, lhs, logical_or)
+ *   2026-03-19(0.1.1) bugfix the operator precedence was not the one in the parser, fixed.
+ *   2026-03-19(0.1.0) first draft of the manual. feature complete.
+ *   2026-03-19(0.0.26) added the real time input @. Default is to be blocking and return the key (not the char) 
+ *                      read from the keyboard: this allows to intercept arrow keys for example.
+ *                      The &@, is the real time input: if a key is pressed return it, otherwise return 0. 
+ *   2026-03-17(0.0.25) added unary "^" for math.truncate, this should be feature complete (?)
+ *   2026-03-16(0.0.24) added the sheband, TODO unary ^ to truncate doubles
+ *   2026-03-16(0.0.23) now we allow comments with ;) mycomment
+ *   2026-03-15(0.0.22) still not beta because we wanna allow the comment IN the statement
+ *                      now changed label to name. Bugfix in unary.
+ *   2026-03-03(0.0.21) cannot use lhs /list (to join them): removed. 
+ *                      I have added the unary "%" rhs to join lists
+ *   2026-03-03(0.0.20) added lhs for managing left unary * and left "&?" to print with a newline.
+ *                      The last things could be to have unary / to split a string in a list of chars
+ *                      and /list "" to join a list to text, then i swear to not add more features.
+ *   2026-03-02(0.0.19) symbol renamed to variable, introduced the "&" prefix system variable modifier
+ *                      added list initializer, added synamic lists with :index_expression(list).
+ *                      This is complex enough, and full featured anough to mark a feature freeze.
+ *                      Still missing list.count...
+ *   2026-02-28(0.0.18) LHS &? prints the value appending a newline, RHS &? get a line as text.
+ *   2026-02-28(0.0.17) &? is the way to get text input. Managed the change in the parser.
+ *                      RHS ? -> real input, RHS &? text line input.
+ *   2026-02-28(0.0.16) renamed to vitelle, found a proper backronym, removed unary "&" for now.
+ *                      No more full text input
+ *   2026-02-27(0.0.15) big changes to make it more VTL-2-esque.
+ *   2026-02-26(0.0.14) it's time to make it standard, comments are done with ";".
+ *                      Added the random generator lhs to seed and rhs to get.
+ *   2026-02-24(0.0.13) unary "&" means text to real
+ *   2026-02-24(0.0.12) labels can contain the "_" in order to write functions in snake_case.
+ *                      Renamed to vitella.
+ *   2026-02-23(0.0.11) labels can contain capital letters after the first lower.
+ *   2026-02-23(0.0.10) extended_symbol shortened to label; call renamed to ffi.
+ *                      We do support external functions, but the language itself 
+ *                      can only jump around.
+ *   2026-02-22(0.0.9) added extended symbols. We can have a lot of variables now!
+ *   2026-02-22(0.0.8) negation is done by "~", "!" is used for anchors, formalized the line comment
+ *   2026-02-21(0.0.7) renamed to vitello
+ *   2026-02-19(0.0.6) no more unary operator "$", now it's a system symbol to i/o single char
+ *                     item is now in the form [ symbol | system | number ] no more number @
+ *   2026-02-18(0.0.5) completely changed the call syntax now is lowername(expr,expr)
+ *   2026-02-18(0.0.4) also the call should work
+ *   2026-02-18(0.0.3) bugfix in group, added expression, call is still in progress
+ *   2026-02-17(0.0.2) should be fine
+ *   2026-02-17(0.0.1) first documented version
+ * @notes
+ *   space = " " | "\t" | "\f" ;
+ *)
+
+[language]
+program = shebang? (comment | statement)* ;
+shebang = "#!" <printable>* eol ;
+comment = ")" <printable>* eol ;
+eol = "\r"? "\n" ;
+statement = assignment ;
+assignment = lhs rhs eos ;
+lhs = identifier | resizable ;
+resizable = "*" (variable | item) ;
+identifier = variable | system | item ;
+variable = vtl_name | name ;
+vtl_name = "A" .. "Z" ;
+name = "a" .. "z" ( "A" .. "Z" | "a" .. "z" | digit | "." | "_" )* ;
+digit = "0" .. "9" ;
+system = "&"? ("?" | "$" | "@" | "_" | "!" | "#" | "'") ;
+item = ":" expression ("(" identifier)? ")" ;
+expression = logical_or ;
+logical_or = logical_and ("|" logical_and)* ;
+logical_and = equality ( "&" equality)* ;
+equality = comparison ( ("=" | "~" ) comparison )* ;
+comparison = term ( ("<" | ">" ) term)* ;
+term = factor ( ("+" | "-" ) factor)* ;
+factor = unary ( ("*" | "/" | "%") unary)* ;
+unary = ( "-" | "^" | "~" | "*" | "/" | "%" | "<" | ">" ) unary | power ;
+power = primary ( "^" power)? ;
+primary = identifier | literal | call | group ;
+literal = number | string | list ;
+number = digits ("." digits)? ;
+digits = digit+ ;
+string = "\"" <printable>* "\"" ;
+list = "(" ")" ;
+call = name "[" expressions? "]" ;
+expressions = expression ("," expression)* ;
+group = "(" expression ")" ;
+rhs = expression ;
+eos = eol | ";" ;
+
+(*§*)

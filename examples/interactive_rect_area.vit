@@ -1,0 +1,14 @@
+# main
+! sum
+  B text.toReal[:1(args)]
+  H text.toReal[:2(args)]
+  A B * H
+  ? "The area is: " ; ? A ; ? "\n"
+  # !
+! usage
+  ? "usage: "; ? :0(args) ; ? " b h\n"
+  # end
+! main
+  # (*args ~ 3) * usage
+  # sum
+! end

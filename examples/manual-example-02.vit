@@ -1,0 +1,15 @@
+) Original Source:
+) 10 X=1 Set X equal to 1
+) 20 #=(X=25)*50 If X is equal to 25 then goto 50
+) 30 X=X+1 Add 1 to X
+) 40 #=20 Goto 20
+) 50 ..... Continue
+
+) Ported to VITELLE by Alberto Innocenti 2026
+X  1 ;) Set X equal to 1
+!  B ;) Set the label B
+#  (X=25)*C ;) If X is equal to 25 then goto C
+X  X + 1 ;)  Add 1 to X
+#  B ;) Goto B
+!  C
+&? X

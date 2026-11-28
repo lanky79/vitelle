@@ -1,0 +1,12 @@
+A /"ciao"   ;) Split a string in the list A
+&? :2(A)    ;) Print the value at index 2 ("a")
+&? *A       ;) Print the length of A
+:4(A) "!"   ;) Grow A and set "!" at index 4
+A %A        ;) Join the list A in the string A
+&? A        ;) Print the string A
+B ()        ;) Build a list in B
+*B 5        ;) Set the size of B to 5
+:0(B) "c"   ;) Set "c" at index 0
+:1(B) 12.43 ;) Set 12.43 at index 1
+:2(B) 998   ;) Set 998 at index 2
+&? %B       ;) Join B and print it

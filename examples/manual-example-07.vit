@@ -1,0 +1,31 @@
+) Original Source:
+) 10 I=1 Set pointer
+) 20 :I)=$ Input a character to the next word
+) 30 #=:I)=13*60 GOTO 60 if it’s a carriage-return char.
+) 40 I=I+1 Point to next array word
+) 50 #=20 Go get another character
+) 60 ?="" Print a carriage-return/line-feed
+) 70 I=1 Reset pointer
+) 80 $=:I) print Ith character
+) 90 #=:i)=13*120 If carriage-return, then GOTO 120
+) 100 I=I+1 point to next character
+) 110 #=80 Go get next character
+) 120 ?="" Print carriage-return/line-feed
+
+) Ported to VITELLE by Alberto Innocenti 2026
+I 1             ;) Set pointer
+! N             ;) Set the label N
+:I) &$          ;) Input a character to the next word
+# (:I)=10)*C    ;) GOTO C if it’s a line-feed char.
+I I+1           ;) Point to next array word
+#N              ;) Go get another character
+! C             ;) Set the label C
+&? ""           ;) Print a line-feed
+I 1             ;) Reset pointer
+! T             ;) Set the label T
+$ :I)           ;) Print Ith character
+# (:I)=10)*E    ;) If line-feed, then GOTO E
+I I+1           ;) Point to next character
+# T             ;) Go get next character
+! E             ;) Set the label E
+&? ""           ;) Print line-feed

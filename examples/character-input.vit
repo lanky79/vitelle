@@ -1,0 +1,19 @@
+) has_intercept: true, is_blocking: true
+! tt
+  &? "TT, 'Q' to exit:"
+  I $
+  $ I
+  ? " "
+  &? I
+  # (I = 81) * tf
+  # tt
+) has_intercept: true, is_blocking: false
+! tf
+  &? "TF, 'Q' to exit:"
+  I @
+  $ I
+  ? " "
+  &? I
+  # (I = 81) * end
+  # tf
+! end

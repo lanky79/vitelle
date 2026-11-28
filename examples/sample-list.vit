@@ -1,0 +1,14 @@
+A ()
+*A 2
+) manipulating a list using the vm syscalls
+_ list.update[A, 0, "ciao"]
+_ list.update[A, 1, "mondo"]
+? list.select[A, 0]
+? " "
+&? list.select[A, 1]
+) manipulating a list using VITELLE syntax
+:0(A) "hello"
+:1(A) "world"
+? :0(A)
+? " "
+&? :1(A)

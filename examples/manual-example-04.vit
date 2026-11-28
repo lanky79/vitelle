@@ -1,0 +1,11 @@
+) Original Source:
+) 10 ?="ENTER THREE VALUES"
+) 20 A=(?+?+?)/3
+) 30 ?="THE AVERAGE IS ";
+) 40 ?=A
+
+) Ported to VITELLE by Alberto Innocenti 2026
+&? "ENTER THREE VALUES, ONE PER LINE"
+A(?+?+?)/3
+?"THE AVERAGE IS "
+&?A

@@ -1,0 +1,13 @@
+) Original Source:
+) 10 ?=50/2
+) 20 ?=",";
+) 30 ?=265+3
+) 40 ?=".";
+) 50 ?=16
+
+) Ported to VITELLE by Alberto Innocenti 2026
+?  50/2
+?  ","
+?  265+3
+?  "."
+&? 16

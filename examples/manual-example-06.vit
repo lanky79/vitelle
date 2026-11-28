@@ -1,0 +1,14 @@
+) Original Source:
+) 10 A=65
+) 20 $=A
+) 30 A=A+1
+) 40 #=A<91*20
+) 50 ?=""
+
+) Ported to VITELLE by Alberto Innocenti 2026
+A 65
+! P
+$ A
+A A+1
+# (A<91)*P
+&? ""

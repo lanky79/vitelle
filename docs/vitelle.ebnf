@@ -1,0 +1,58 @@
+(*
+ * @(#) vitelle.ebnf                                  1.0.0    24/11/2026
+ *)
+
+(*
+ *   Vitelle Programming Language grammar
+ *
+ *   Very Itchy Tiny Engaging Little Language Extended
+ * 
+ * @version 1.0.0
+ * @status  stable
+ * @author  Alberto Innocenti
+ * @changelog
+ *   2026-11-24(1.0.0) sync with vitelle.eg
+ *   2026-04-16(0.1.8) sync with vitelle.eg
+ *   2026-04-09(0.1.7) sync with vitelle.eg
+ *   2026-04-09(0.1.6) sync with vitelle.eg
+ *   2026-04-09(0.1.5) sync with vitelle.eg
+ *   2026-04-09(0.1.4) sync with vitelle.eg
+ * @notes
+ *   nothing
+ *)
+
+program = [ shebang ], { comment | statement } ;
+shebang = '#!',  { '<printable>' }, eol ;
+comment = ')', { '<printable>' }, eol ;
+eol = [ '\r' ], '\n' ;
+statement = assignment ;
+assignment = lhs, rhs, eos ;
+lhs = identifier | resizable ;
+resizable = '*', ( variable | item ) ;
+identifier = variable | system | item ;
+variable = vtl_name | name ;
+vtl_name = 'A .. Z' ;
+name = 'a .. z', { 'A .. Z' | 'a .. z' | digit | '.' | '_' } ;
+digit = '0 .. 9' ;
+system = [ '&' ], ( '?' | '$' | '@' | '_' | '!' | '#' | "'" ) ;
+item = ":", expression, [ '(', identifier ], ")" ;
+expression = logical_or ;
+logical_or = logical_and, { '|', logical_and } ;
+logical_and = equality, { '&', equality } ;
+equality = comparison, { ( '=' | '~' ), comparison } ;
+comparison = term, { ( '<' | '>' ), term } ;
+term = factor, { ( '+' | '-' ), factor } ;
+factor = unary, { ( '*' | '/' | '%' ), unary } ;
+unary = ( '-' | '^' | '~' | '*' | '/' | '%' | '<' | '>' ), unary | power; 
+power = primary, [ '^', power ] ;
+primary = identifier | literal | call | group ;
+literal = number | string | list ;
+number = digits, [ '.', digits ] ;
+digits = digit, { digit } ;
+string = '"', { '<printable>' }, '"' ;
+list = '(', ')' ;
+call = name, '[', [ expressions ], ']' ;
+expressions = expression, { ',', expression } ;
+group = '(', expression, ')' ;
+rhs = expression ;
+eos = eol | ';' ;

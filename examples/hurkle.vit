@@ -1,0 +1,49 @@
+  &? ""
+  &? "A HURKLE IS HIDING ON A"
+  &? "10 BY 10 GRID. BOTTOM-LEFT"
+  &? "ON THE GRID IS POINT 00"
+  &? "AND A GRIDPOINT IS ANY"
+  &? "PAIR (XY) OF WHOLE NUMBERS"
+  &? "TRY TO GUESS THE HURKLE'S"
+  &? "GRIDPOINT. YOU GET 5 GUESSES"
+! begin; &? ""
+  R ^(' * 100)
+  A ^(R/10); B ^(R%10)
+  K 1
+! guess; ? "GUESS #"
+  ? K
+  ? " ? "
+  Z ?; X ^(Z/10)
+  Y ^(Z%10)
+  &? ""
+  # (Z=-1)*end
+  # ((X*10+Y)=R)*win
+  K K+1
+  # (K=6)*sorry
+  ? "GO "
+  # ((Y=B)*eow)+((Y<B)*north)
+  ? "SOUTH"
+  # eow
+! north; ? "NORTH"
+! eow; # ((X=A)*retry)+((X<A)*east)
+  ? "WEST"
+  # retry
+! east; ? "EAST"
+! retry; &? ""
+  &? ""
+  #  guess
+! sorry; &? ""
+  &? "SORRY THAT'S 5 GUESSES"
+  ? "THE HURKLE IS AT "
+  ? A
+  ? B
+! again; &? ""
+  &? ""
+  &? "LETS PLAY AGAIN OR -1 TO QUIT"
+  &? "HURKLE IS HIDING"
+  #  begin
+! win; ? "YOU FOUND HIM IN "
+  ? K
+  &? " GUESSES"
+  #  again
+! end

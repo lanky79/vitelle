@@ -1,0 +1,32 @@
+) Original Script:
+) OK VTL-2 prompt
+) 10 A=0         Set A equal to zero
+) 20 B=1         Set B equal to one
+) 30 ?=A         Print the factorial number
+) 40 “=”! = “;   Print “Factorial equals”
+) 50 ?=B         Print the value of the factorial
+) 60 ?=””        Print a carriage-return/line-feed
+) 70 A=A+1       Increment factorial number
+) 80 B=B*A       Calculate next by multiplication
+) 90 #=A<9*30    If less than !9 then GOTO step 30
+) #=10           Execute program
+) 0! = 1         (Program Output)
+) 1! = 1
+) 2! = 2
+) 3! = 6
+) 4! = 24
+) 5! = 120
+) 6! = 720
+) 8! = 40320
+) OK
+
+) Ported to VITELLE by Alberto Innocenti 2026
+  A 0       ;) Set A equal to zero
+  B 1       ;) Set B equal to one
+! N         ;) Set the label N
+  ? A       ;) Print the factorial number
+  ? "! = "  ;) Print "Factorial equals"
+  &? B      ;) Print the value of the factorial, and a line-feed
+  A A+1     ;) Increment factorial number
+  B B*A     ;) Calculate next by multiplication
+  # (A<9)*N ;) If less than !9 then GOTO step N

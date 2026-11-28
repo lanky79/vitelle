@@ -1,0 +1,7 @@
+  c 31
+! loop
+  ? "\e["
+  ? c
+  ? "mColors\e[0m\n"
+  c c + 1
+  # (c < 38) * loop

@@ -1,0 +1,158 @@
+#  inizio
+) BEGIN strcmp function
+) strcmp.v = strcmp(strcmp.l, strcmp.r)
+  strcmp.l ""
+  strcmp.r ""
+! strcmp
+  strcmp.v 1
+  strcmp.b !
+  strcmp.l.list /strcmp.l
+  strcmp.r.list /strcmp.r
+  strcmp.max *strcmp.l.list
+  #(strcmp.max~*strcmp.r.list)*strcmp.false
+  strcmp.i 0
+! strcmp.loop
+  #(<:strcmp.i(strcmp.l.list)~<:strcmp.i(strcmp.r.list))*strcmp.false
+  strcmp.i strcmp.i + 1
+  #(strcmp.i=strcmp.max)*strcmp.true
+  #strcmp.loop
+! strcmp.true
+  #strcmp.b
+! strcmp.false
+  strcmp.v 0
+  #strcmp.b
+) END
+! secchio; &? "UN SECCHIO"; Y 1; # !
+! fiore;   &? "UN FIORE CHIACCIERINO"; Y 1; # !
+! pesce;   &? "UN PESCE ARCOBALENO"; Y 1; # !
+! scimmia; &? "UNA SCIMMIA CON UN SECCHIO IN TESTA"; Y 1; # !
+! tonno;   &? "UN TONNO INSUPERABILE"; Y 1; # !
+! rana;    &? "UNA RANA DEPRESSA"; Y 1; # !
+! pesceArc;&? "UN SECCHIO CON PESCE ARCOBALENO"; Y 1; # !
+! nulla;   &? "NULLA DI INTERESSANTE"; # !
+! oggetti
+  oggetti.b !
+  Y  0
+  #  (se=X)*secchio
+  #  (fi=X)*fiore
+  #  (pa=X)*pesce
+  #  (sc=X)*scimmia
+  #  (tn=X)*tonno
+  #  (ra=X)*rana
+  #  (sp=X)*pesceArc
+  #  (Y=0)*nulla
+  #  oggetti.b
+! villaggio; &? "SEI NEL VILLAGGIO DEI CAPPELLI GIALLI"; N 2; E 3; # !
+! campo; &? "TI TROVI IN UN CAMPO FIORITO"; S 1; # !
+! foresta; &? "STAI CAMMINANDO IN UNA INTRICATA FORESTA"; O 1; E 4; S 6; # !
+! fiume; &? "SEI SULLA RIVA DI UN FIUME SINUOSO"; O 3; # !
+! cascata; &? "DI FRONTE A TE C'E' UNA CASCATA"; N 3; # !
+! grotta; &? "SEI DAVANTI ALLA GROTTA DELLO SCIAMANO"; S 4; # !
+! sciamano; # questSciamano; sciamano.b !; S 7; # sciamano.b
+! vaiNord; P N; # descrizione
+! vaiEst; P E; # descrizione
+! vaiSud; P S; # descrizione
+! vaiOvest; P O; # descrizione
+! inventario; X -1; # oggetti; # input
+! nonPuoi; &? "NON PUOI"; # input
+! prendiSecchio; &? "OK"; se -1; # input
+! lasciaSecchio; &? "OK"; se P; # input
+! prendiSecchioPesce; &? "OK"; sp -1; # input
+! lasciaSecchioPesce; &? "OK"; sp P; # input
+! lasciaCappello; &? "LA SCIMMIA TI IMITA E LASCIA CADERE IL SECCHIO E SE NE VA."; se 3; sc 0; qs 2; # input
+! bloccatoDaTonno; &? "IL TONNO E'INSUPERABILE"; # input
+! noSecchio; &? "<<NON METTERE IL SECCHIO LI', CRA CRA! FAMMI COMPAGNIA>>"; # input
+! usaSecchio; &? "RACCOGLI L'ACQUA DELLA CASCATA. SORPRESA NEL SECCHIO C'E' UN PESCE"; se 0; sp 6; # input
+! prendiFiore; &? "OK"; fi -1; # input
+! lasciaFiore; &? "OK"; fi P; # input
+! parlaColFiore; ? "BLA BLA BLA BLA BLA "; parlaColFiore.w @; # (parlaColFiore.w=0)*parlaColFiore; # input
+! usaFiore; ? "BLA BLA CRA CRA "; usaFiore.w @; # (usaFiore.w=0)*usaFiore
+  &? ""; &? "CRAAAAZIE!!! ORA SONO UNA RANA FELICE"; qr 1; fi 0; ra 0; # input
+! nuota; P 7; # descrizione
+! nuotaIndietro; P 4; # descrizione
+! vaiSciamano; P 5; # descrizione
+! questTonno 
+  &? "QUANTI SASSOLINI CI SONO NEL FIUME"
+  # (sp~-1)*input
+  ? "IL PESCE RISPONDE <<FACILE, "; ? ^(' * 444) * 76; &? "34! >>"
+  &? "IL TONNO ANNUISCE E SE NE VA. RINGRAZI IL PESCE E LO LIBERI."
+  sp 0
+  qt 1
+  tn 0
+  # input
+! questScimmia; &? "HO NO!! UNA SCIMMIA TI RUBA IL SECCHIO E SE LO METTE IN TESTA"; se 0; qs 1; sc 3; # !
+! questSciamano
+  A &?
+  strcmp.l A; strcmp.r "lele'"; # strcmp; # (strcmp.v=0)*questSciamano
+  &? "BRAVISSIMA!!! LO SCIAMANO TI DA LA MEDICINA."
+  &? "PER IL NONNO MALATO."
+  &? ""
+  &? "CIAO, ALLA PROSSIMA!"
+  # vittoria
+! quest
+  quest.b !
+  # (P=3 & se=-1 & qs=0)*questScimmia
+  # quest.b
+! inizio
+  P  1
+  se 1
+  fi 2
+  pa 0
+  tn 4
+  ra 6
+  sp 0
+  qs 0
+  sc 0
+  qt 0
+  qr 0
+  &? ""
+  &? "LELE' E LA PICCOLA UKU"
+  &? "BY E-PAPER ADVENTURES '21"
+  &? ""
+  &? "PORTED TO VITELLE BY LANKY '26"
+  &? ""
+! descrizione
+  N 0; S 0; E 0; O 0
+  # (P=1)*villaggio
+  # (P=2)*campo
+  # (P=3)*foresta
+  # (P=4)*fiume
+  # (P=5)*sciamano
+  # (P=6)*cascata
+  # (P=7)*grotta
+  &? "QUI VEDI:"
+  X P
+  # oggetti
+  # quest
+! input
+  &? ""
+  ? "COSA FAI? "
+  A &?
+  # (<A=<"n" & N>0)*vaiNord
+  # (<A=<"e" & E>0)*vaiEst
+  # (<A=<"s" & S>0)*vaiSud
+  # (<A=<"o" & O>0)*vaiOvest
+  # (<A=<"i")*inventario
+  # (<A=<"q")*fine
+  # (<A=<"g")*descrizione
+  strcmp.l A; strcmp.r "prendi secchio"; # strcmp; # (strcmp.v=1 & se=P)*prendiSecchio
+  strcmp.l A; strcmp.r "lascia secchio"; # strcmp; # (strcmp.v=1 & se=-1)*lasciaSecchio
+  strcmp.l A; strcmp.r "prendi secchio"; # strcmp; # (strcmp.v=1 & sp=P)*prendiSecchioPesce
+  strcmp.l A; strcmp.r "lascia secchio"; # strcmp; # (strcmp.v=1 & sp=-1)*lasciaSecchioPesce
+  strcmp.l A; strcmp.r "nuota"; # strcmp; # (strcmp.v=1 & P=7)*nuotaIndietro
+  strcmp.l A; strcmp.r "entra"; # strcmp; # (strcmp.v=1 & P=7)*vaiSciamano
+  strcmp.l A; strcmp.r "lascia cappello"; # strcmp; # (strcmp.v=1 & qs=1 & P=3)*lasciaCappello
+  strcmp.l A; strcmp.r "togli cappello"; # strcmp; # (strcmp.v=1 & qs=1 & P=3)*lasciaCappello
+  strcmp.l A; strcmp.r "nuota"; # strcmp; # (strcmp.v=1 & qt~1 & P=4)*bloccatoDaTonno
+  strcmp.l A; strcmp.r "nuota"; # strcmp; # (strcmp.v=1 & qt=1 & P=4)*nuota
+  strcmp.l A; strcmp.r "parla col tonno"; # strcmp; # (strcmp.v=1 & qt~1 & P=4)*questTonno
+  strcmp.l A; strcmp.r "usa secchio con cascata"; # strcmp; # (strcmp.v=1 & qr~1 & P=6 & se=-1)*noSecchio
+  strcmp.l A; strcmp.r "usa secchio con cascata"; # strcmp; # (strcmp.v=1 & qr=1 & P=6 & se=-1)*usaSecchio
+  strcmp.l A; strcmp.r "prendi fiore"; # strcmp; # (strcmp.v=1 & fi=P)*prendiFiore
+  strcmp.l A; strcmp.r "lascia fiore"; # strcmp; # (strcmp.v=1 & fi=-1)*lasciaFiore
+  strcmp.l A; strcmp.r "parla col fiore"; # strcmp; # (strcmp.v=1 & (fi=-1 | fi=P))*parlaColFiore
+  strcmp.l A; strcmp.r "usa fiore con rana"; # strcmp; # (strcmp.v=1 & (fi=-1 | P=6))*usaFiore
+  # nonPuoi
+! fine
+  &? "ADDIO!"
+! vittoria
