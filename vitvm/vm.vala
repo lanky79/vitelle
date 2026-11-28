@@ -28,7 +28,7 @@
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
- *   2026-11-28(0.0.22) finally we can have command line args
+ *   2026-11-28(0.0.22) finally we can have command line args, added text_by_real
  *   2026-11-27(0.0.21) switched to gpl3
  *   2026-11-10(0.0.20) libconsole review
  *   2026-11-07(0.0.19) a stripped down vm that supports only the opcodes
@@ -160,6 +160,7 @@ public class VirtualMachine {
     Standard.text_split,
     Standard.text_join,
     Standard.text_to_real,
+    Standard.text_by_real,
     Standard.console_print,
     Standard.console_print_code,
     Standard.console_get_line,

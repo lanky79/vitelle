@@ -56,7 +56,8 @@ text.chr: #54
 text.split: #55
 text.join: #56
 text.toReal: #57
-console.print: #58
-console.printCode: #59
-console.getLine: #60
-console.getCode: #61
+text.byReal: #58
+console.print: #59
+console.printCode: #60
+console.getLine: #61
+console.getCode: #62

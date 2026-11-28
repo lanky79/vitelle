@@ -1,5 +1,5 @@
 /*
- * @(#) standard.vala                                 0.0.11   27/11/2026
+ * @(#) standard.vala                                 0.0.12   28/11/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   Vitelle standard library.
  *
- * @version 0.0.11
+ * @version 0.0.12
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-11-28(0.0.12) added text_by_real
  *   2026-11-27(0.0.11) switched to gpl3
  *   2026-11-10(0.0.10) added flush stdout, adapted to libconsole changes, 
  *                      coded print_code in vala
@@ -213,6 +214,9 @@ public class Standard {
   }
   public static Atom text_to_real(Vec stack, int sp, int count) {
     return Atom.by_double(double.parse(stack.content[sp].as_string));
+  }
+  public static Atom text_by_real(Vec stack, int sp, int count) {
+    return Atom.by_string("%.17g".printf(stack.content[sp].as_double));
   }
   public static Atom console_print(Vec stack, int sp, int count) {
     int size = 0;
