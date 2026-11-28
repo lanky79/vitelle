@@ -1,3 +1,7 @@
+) Original concept and copyright by E-Paper Adventures.
+) Followed the playlist at: https://www.youtube.com/watch?v=rLj4vcFTL5g&list=PLvL_GB22RnWJqRXbYcC5uIpHzupeqx6Zj
+) Code ported from VIC 20 BASIC to VITELLE by Alberto Innocenti
+
 #  inizio
 ) BEGIN strcmp function
 ) strcmp.v = strcmp(strcmp.l, strcmp.r)
