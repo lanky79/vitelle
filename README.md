@@ -131,4 +131,4 @@ The language core is intentionally compact.
 
 ## License
 
-vitvm is AGPL, vitelle, winder are GPL3, ragman is MIT
+vitvm, vitelle, winder are GPL3, ragman and the examples are MIT
