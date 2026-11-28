@@ -95,6 +95,7 @@ The list of the supported function is as follows:
 - text.split
 - text.join
 - text.toReal
+- text.byReal
 - console.print
 - console.printCode
 - console.getLine
