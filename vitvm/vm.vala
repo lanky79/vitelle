@@ -1,5 +1,5 @@
 /*
- * @(#) vm.vala                                       0.0.21   27/11/2026
+ * @(#) vm.vala                                       0.0.22   28/11/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   The vm and entry point.
  *
- * @version 0.0.21
+ * @version 0.0.22
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-11-28(0.0.22) finally we can have command line args
  *   2026-11-27(0.0.21) switched to gpl3
  *   2026-11-10(0.0.20) libconsole review
  *   2026-11-07(0.0.19) a stripped down vm that supports only the opcodes
@@ -92,7 +93,7 @@ public errordomain VirtualMachineError {
   INVALID_METHOD
 }
 public class VirtualMachine {
-  public const string VERSION = "0.0.21";
+  public const string VERSION = "0.0.22";
   public const uint8 FRAME_CALL = 1;
   public const uint8 FRAME_LOOP = 2;
   public const int VAR_BRANCH = -2;
@@ -277,9 +278,21 @@ public class VirtualMachine {
     rv = code;
     isRunning = run;
   }
-  public int run() throws MemoryError, VirtualMachineError {
+  public int run(string[] args) throws MemoryError, VirtualMachineError {
     frames.push(makeBlockFrame());
     stack.clear();
+
+    /*
+     * at constant pool index 3, the compiler sets the name
+     * for the args list.
+     * Here we fill the vector.
+     */
+    Vec vector = new Vec(args.length - 1);
+    for (int i = 1; i < args.length; ++i) {
+      vector.push(Atom.by_string(args[i]));
+    }
+    frames.create(3, Atom.by_object(vector));
+
     pc = 0;
     isRunning = true;
     control(0, true);
@@ -327,15 +340,15 @@ public class VirtualMachine {
   }
 }
 int main (string[] args) {
-  if (args.length != 2) {
-    print("Usage: vitvm <file.cxe>\n");
+  if (args.length < 2) {
+    print("Usage: vitvm file.cxe [args] - version %s \n".printf(VirtualMachine.VERSION));
     return 64;
   }
   try {
     Console.enable_raw();
     var vm = new VirtualMachine();
     vm.load(args[1]);
-    vm.run();
+    vm.run(args);
     return 0;
   } catch (Error e) {
     print("Error: %s\n", e.message);
