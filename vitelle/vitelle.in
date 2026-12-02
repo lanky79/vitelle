@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # /*
-#  * @(#) vitelle                                     0.0.23   28/11/2026
+#  * @(#) vitelle                                     0.0.24   02/12/2026
 #  *
 #  * Vitelle
 #  * Copyright (C) 2025-2026 Alberto Innocenti <lanky at tiscali dot it>
@@ -24,10 +24,11 @@
 #  *
 #  *   A one file language, inspired by VTL-2, that compiles to C1316 VCPU.
 #  *
-#  * @version 0.0.23
+#  * @version 0.0.24
 #  * @status  alpha
 #  * @author  Alberto Innocenti
 #  * @changelog
+#  *   2026-12-02(0.0.24) finally improved the command line usage
 #  *   2026-11-28(0.0.23) now we set a reserved array called args, this
 #  *                      will be filled by the vm at runtime
 #  *   2026-11-27(0.0.22) removed unused opcodes, defined an imperative set
@@ -996,38 +997,139 @@ package main;
 use strict;
 use warnings;
 use utf8;
-my $VERSION = "0.0.23";
+use File::Spec;
+use File::Temp qw(tempfile);
+my $VERSION = "0.0.24";
 my $VM = "vitvm";
-sub run {
+my $action = "compile_run";
+my $compilePath = "";
+my $scriptPath = "";
+my @scriptArgs = ();
+my $verbose = 0;
+sub parseCommandLine {
   my $args = shift;
-  my $path = shift(@$args);
-  my $cxe_path = $path;
-  $cxe_path =~ s/\.vit$/\.cxe/;
+  my $mainArg = 1;
+  my $nextIsCompilePath = 0;
+  foreach my $arg (@$args) {
+    if ($nextIsCompilePath) {
+      $nextIsCompilePath = 0;
+      $compilePath = $arg;
+      next;
+    }
+    if ($mainArg) {
+      if ($arg eq "--help" || $arg eq "-h") {
+        $action = "usage";
+      } elsif ($arg eq "-v") {
+        $verbose = 1;
+      } elsif ($arg eq "-o") {
+        $nextIsCompilePath = 1;
+      } elsif ($arg eq "-r") {
+        $action = "run";
+      } elsif ($arg eq "-c") {
+        $action = "compile";
+      } elsif ($scriptPath eq "") {
+        $mainArg = 0;
+        $scriptPath = $arg;
+      } else {
+        push(@scriptArgs, $arg);
+      }
+    } else {
+      push(@scriptArgs, $arg);
+    }
+  }
+  if ($scriptPath eq "") {
+    return 64;
+  }
+  my $scriptArgsCount = @scriptArgs;
+  if ($action eq "compile" && $scriptArgsCount > 0) {
+    return 64;
+  }
+  if ($action eq "run" && $compilePath ne "") {
+    return 64;
+  }
+  return 0;
+}
+sub compile {
+  my $path = shift;
+  if ($compilePath eq "") {
+    #$compilePath = $path;
+    #$compilePath =~ s/\.vit$/\.cxe/;
+    my $fh;
+    ($fh, $compilePath) = tempfile('vitelle_XXXXXX', DIR => File::Spec->tmpdir(), SUFFIX => '.cxe', UNLINK => 1);
+    #$compilePath = $file;
+  }
   my $tokenizer = Tokenizer->new();
   my $tokens = $tokenizer->tokenize($path);
-  if (@{$tokens} < 2) {
+  my $tokensCount = @{$tokens};
+  if ($tokensCount < 2) {
     print STDERR "Nothing to to.\n";
-    return 0;
+    return 64;
   }
   my $parser = Parser->new();
   my $ast = $parser->parse($tokens);
   my $compiler = Compiler->new();
-  $compiler->compile($ast, $cxe_path);
-  my $rv = system($VM, $cxe_path, @$args);
-  unlink($cxe_path);
+  $compiler->compile($ast, $compilePath);
+  if ($verbose) {
+    print "Detected $tokensCount tokens, compiled `$path` to `$compilePath`\n";
+  }
+  return 0;
+}
+sub run {
+  my $path = shift;
+  my $rv = system($VM, $path, @scriptArgs);
   if ($rv != 0) {
     print STDERR "KO($rv)\n";
   }
+  if ($compilePath ne "" && -e $compilePath) {
+    unlink($compilePath);
+    if ($verbose) {
+      print "Unlinked `$compilePath`\n";
+    }
+  }
+  return $rv;
+}
+sub compileRun {
+  my $path = shift;
+  compile($path);
+  run($compilePath);
+}
+sub usage {
+  my $rv = shift;
+  print "vitelle [options] script.vit [script_args] - version $VERSION\n";
+  print "\n";
+  print "Options:\n";
+  print "  --help, -h         show this help\n";
+  print "  -v                 be verbose\n";
+  print "  -o compiled.cxe    set the compiled script name\n";
+  print "  -r                 run a compiled script\n";
+  print "  -c                 compile, but not run the script\n";
+  print "\n";
+  print "Example:\n";
+  print "  vitelle examples/rect_area.vit 10 40\n";
+  print "\n";
+  print "  vitelle -c -o sample.cxe examples/rect_area.vit\n";
+  print "  vitelle -r sample.cxe 10 40\n";
+  print "  vitvm sample.cxe 10 40\n";
+  print "\n";
   return $rv;
 }
 sub main {
   my $args = shift;
-  my $argc = @$args;
-  if ($argc == 0) {
-    print "vitelle script.vit [args] - version $VERSION\n";
+  my $rv = parseCommandLine($args);
+  if ($rv != 0) {
+    return usage($rv);
+  }
+  if ($action eq "usage") {
+    return usage(0);
+  } elsif ($action eq "compile_run") {
+    return compileRun($scriptPath);
+  } elsif ($action eq "compile") {
+    return compile($scriptPath);
+  } elsif ($action eq "run") {
+    return run($scriptPath);
+  } else {
+    print STDERR "Internal Error\n";
     return 64;
-  } {
-    return run($args);
   }
 }
 exit main(\@ARGV);
