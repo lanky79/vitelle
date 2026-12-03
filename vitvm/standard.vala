@@ -1,5 +1,5 @@
 /*
- * @(#) standard.vala                                 0.0.12   28/11/2026
+ * @(#) standard.vala                                 0.0.13   03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   Vitelle standard library.
  *
- * @version 0.0.12
+ * @version 0.0.13
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.0.13) improved console interop API
  *   2026-11-28(0.0.12) added text_by_real
  *   2026-11-27(0.0.11) switched to gpl3
  *   2026-11-10(0.0.10) added flush stdout, adapted to libconsole changes, 
@@ -222,7 +223,7 @@ public class Standard {
     int size = 0;
     for(int i = sp; i < sp + count; i++) {
       string value = stack.content[i].to_string();
-      stdout.printf(value);
+      stdout.printf("%s", value);
       size += value.length;
     }
     stdout.flush();
@@ -236,9 +237,11 @@ public class Standard {
   }
   public static Atom console_get_line(Vec stack, int sp, int count) {
     Console.disable_raw();
-    Atom atom = Atom.by_string(stdin.read_line());
-    Console.enable_raw();
-    return atom;
+    try {
+      return Atom.by_string(stdin.read_line());
+    } finally {
+      Console.enable_raw();
+    }
   }
   public static Atom console_get_code(Vec stack, int sp, int count) {
     int mask = (int)stack.content[sp].as_double;

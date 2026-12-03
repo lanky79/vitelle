@@ -1,5 +1,5 @@
 /*
- * @(#) libconsole.c                                  0.1.1    27/11/2026
+ * @(#) libconsole.c                                  0.1.2    03/12/2026
  *
  * Vitvm
  *
@@ -26,6 +26,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <signal.h>
 #include <sys/select.h>
 #include <sys/ioctl.h>
 
@@ -34,10 +35,13 @@
  *
  *   This is the implementation for the basic console API.
  *
- * @version 0.1.1
+ * @version 0.1.2
  * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.1.2) managed signals, added atexit,
+ *                     managed an error in read.
+ *                     Added is_handled, so that we install handlers only once.
  *   2026-11-27(0.1.1) gone gpl3
  *   2026-11-10(0.1.0) gone beta after review and code cleanup
  *   2026-03-26(0.0.1) first documented version
@@ -47,10 +51,33 @@
 
 struct termios oldterm;
 int is_raw = 0;
+int is_handled = 0;
+
+void disable_raw() {
+  if (!is_raw) {
+    return;
+  }
+  tcsetattr(STDIN_FILENO, TCSANOW, &oldterm);
+  is_raw = 0;
+}
+
+static void signal_handler(int sig) {
+  disable_raw();
+  signal(sig, SIG_DFL);
+  raise(sig);
+}
 
 void enable_raw() {
   if (is_raw) {
     return;
+  }
+  if (!is_handled) {
+    atexit(disable_raw);
+    signal(SIGINT,  signal_handler);
+    signal(SIGTERM, signal_handler);
+    signal(SIGQUIT, signal_handler);
+    signal(SIGHUP,  signal_handler);
+    is_handled = 1;
   }
   setlocale(LC_CTYPE, "");
   tcgetattr(STDIN_FILENO, &oldterm);
@@ -63,13 +90,6 @@ void enable_raw() {
   tcsetattr(STDIN_FILENO, TCSANOW, &term);
   setbuf(stdin, NULL);
   is_raw = 1;
-}
-void disable_raw() {
-  if (!is_raw) {
-    return;
-  }
-  tcsetattr(STDIN_FILENO, TCSANOW, &oldterm);
-  is_raw = 0;
 }
 
 uint32_t utf2cp(const unsigned char *buf, int len) {
@@ -99,7 +119,6 @@ int get_code(int mask) {
   int blocking = 1;
   if ((mask & 0x01) == 1) { intercept = 0; }
   if ((mask & 0x02) == 2) { blocking = 0; }
-
   if (!blocking) {
     int waiting;
     ioctl(STDIN_FILENO, FIONREAD, &waiting);
@@ -107,7 +126,6 @@ int get_code(int mask) {
       return 0;
     }
   }
-
   struct termios term;
   tcgetattr(STDIN_FILENO, &term);
   if (intercept) {
@@ -137,7 +155,10 @@ int get_code(int mask) {
     len = 4;
   }
   for(int i = 1; i < len; ++i) {
-    read(STDIN_FILENO, &buf[i], 1);
+    if (read(STDIN_FILENO, &buf[i], 1) <= 0) {
+      return 0;
+    }
+
   }
   return utf2cp(buf, len);
 }
