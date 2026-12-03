@@ -6,7 +6,7 @@ VITELLE (Very Itchy Tiny Engaging Little Language Extended) is a modern reinterp
 
 The goal of the project is not to reinvent VTL-2, but to remove historical limitations imposed by 1970s hardware while preserving the original spirit: a compact, expression-oriented language that is easy to learn, easy to embed, and pleasant to use for small programs.
 
-In 1976 while parents got married, Garry Shannon and Frank McCoy created VTL-2! Vitelle is a tribute to this special year.
+In 1976 while parents got married, Gary Shannon and Frank McCoy created VTL-2! Vitelle is a tribute to this special year.
 
 Vitelle remains intentionally small. It is not intended to compete with general-purpose languages. Instead, it aims to provide a lightweight environment for experimentation, automation, numerical computing, and educational purposes.
 
