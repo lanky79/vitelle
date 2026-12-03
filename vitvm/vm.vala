@@ -1,5 +1,5 @@
 /*
- * @(#) vm.vala                                       0.0.24   03/12/2026
+ * @(#) vm.vala                                       0.1.0    03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   The vm and entry point.
  *
- * @version 0.0.24
- * @status  alpha
+ * @version 0.1.0
+ * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.1.0) finally gone beta
  *   2026-12-03(0.0.24) full review, bugfix in stdlib, documented VAR_ARGS.
  *   2026-12-03(0.0.23) improved console interaction: is safer now.
  *                      Finally handled signals. Checked that the header is CXE08VT.
@@ -96,7 +97,7 @@ public errordomain VirtualMachineError {
   INVALID_METHOD
 }
 public class VirtualMachine {
-  public const string VERSION = "0.0.24";
+  public const string VERSION = "0.1.0";
   public const uint8 FRAME_CALL = 1;
   public const uint8 FRAME_LOOP = 2;
   public const int VAR_BRANCH = -2;
@@ -286,7 +287,6 @@ public class VirtualMachine {
   public int run(string[] args) throws MemoryError, VirtualMachineError {
     frames.push(makeBlockFrame());
     stack.clear();
-
     /*
      * at constant pool index 3, the compiler sets the name
      * for the args list.
@@ -297,7 +297,6 @@ public class VirtualMachine {
       vector.push(Atom.by_string(args[i]));
     }
     frames.create(VAR_ARGS, Atom.by_object(vector));
-
     pc = 0;
     isRunning = true;
     control(0, true);

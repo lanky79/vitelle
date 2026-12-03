@@ -1,5 +1,5 @@
 /*
- * @(#) standard.vala                                 0.0.14   03/12/2026
+ * @(#) standard.vala                                 0.1.0    03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   Vitelle standard library.
  *
- * @version 0.0.14
- * @status  alpha
+ * @version 0.1.0
+ * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.1.0) gone beta
  *   2026-12-03(0.0.14) bugfix in math_finite, removed an unused case in text_join
  *   2026-12-03(0.0.13) improved console interop API
  *   2026-11-28(0.0.12) added text_by_real

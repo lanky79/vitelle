@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # /*
-#  * @(#) vitelle                                     0.0.25   03/12/2026
+#  * @(#) vitelle                                     0.1.0    03/12/2026
 #  *
 #  * Vitelle
 #  * Copyright (C) 2025-2026 Alberto Innocenti <lanky at tiscali dot it>
@@ -24,10 +24,11 @@
 #  *
 #  *   A one file language, inspired by VTL-2, that compiles to C1316 VCPU.
 #  *
-#  * @version 0.0.25
-#  * @status  alpha
+#  * @version 0.1.0
+#  * @status  beta
 #  * @author  Alberto Innocenti
 #  * @changelog
+#  *   2026-12-03(0.1.0) gone beta
 #  *   2026-12-03(0.0.25) now the header is CXE08VT and the vitvm checks it
 #  *   2026-12-02(0.0.24) finally improved the command line usage
 #  *   2026-11-28(0.0.23) now we set a reserved array called args, this
@@ -1000,7 +1001,7 @@ use warnings;
 use utf8;
 use File::Spec;
 use File::Temp qw(tempfile);
-my $VERSION = "0.0.25";
+my $VERSION = "0.1.0";
 my $VM = "vitvm";
 my $action = "compile_run";
 my $compilePath = "";
