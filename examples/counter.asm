@@ -1,4 +1,5 @@
 .abi "/usr/local/share/vitelle/vitelle.sym"
+  target: "VT"
 .code
   jmp &main
   body:

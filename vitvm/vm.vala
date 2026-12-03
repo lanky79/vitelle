@@ -1,5 +1,5 @@
 /*
- * @(#) vm.vala                                       0.0.22   28/11/2026
+ * @(#) vm.vala                                       0.0.23   03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,12 @@
  *
  *   The vm and entry point.
  *
- * @version 0.0.22
+ * @version 0.0.23
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.0.23) improved console interaction: is safer now.
+ *                      Finally handled signals. Checked that the header is CXE08VT.
  *   2026-11-28(0.0.22) finally we can have command line args, added text_by_real
  *   2026-11-27(0.0.21) switched to gpl3
  *   2026-11-10(0.0.20) libconsole review
@@ -93,7 +95,7 @@ public errordomain VirtualMachineError {
   INVALID_METHOD
 }
 public class VirtualMachine {
-  public const string VERSION = "0.0.22";
+  public const string VERSION = "0.0.23";
   public const uint8 FRAME_CALL = 1;
   public const uint8 FRAME_LOOP = 2;
   public const int VAR_BRANCH = -2;
@@ -310,7 +312,7 @@ public class VirtualMachine {
     if (header.has_prefix("#!")) {
       header = reader.read_line();
     }
-    if (header == null || !header.has_prefix("CXE8")) {
+    if (header == null || !header.has_prefix("CXE8VT")) {
       throw new VirtualMachineError.INVALID_HEADER("Invalid header `" + header + "`."); 
     }
     int count = int.parse(reader.read_line());
