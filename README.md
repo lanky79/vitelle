@@ -20,7 +20,7 @@ Vitelle follows a few simple principles:
 - Provide a useful mathematical environment.
 - Favor simplicity over feature accumulation.
 
-The project values consistency and clarity more than language complexity.
+The project values consistency more than language complexity.
 
 ## Main Differences from VTL-2:
 
