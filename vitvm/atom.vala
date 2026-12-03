@@ -1,5 +1,5 @@
 /*
- * @(#) atom.vala                                     0.1.2    27/11/2026
+ * @(#) atom.vala                                     0.1.3    03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   This struct is the one that holds the vm values.
  *
- * @version 0.1.2
+ * @version 0.1.3
  * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.1.3) minor improvement in to_string, to correctly format doubles
  *   2026-11-27(0.1.2) switched to gpl3
  *   2026-11-07(0.1.1) no code changes, review
  *   2026-11-06(0.1.0) *** API CHANGE *** removed long management, now the internal
@@ -96,7 +97,7 @@ public struct Atom {
   public string to_string() {
     switch(type) {
       case INT: return get_int().to_string();
-      case DOUBLE: return as_double.to_string();
+      case DOUBLE: return "%.17g".printf(as_double);
       case STRING: return as_string;
       case OBJECT: return "<OBJECT>";
       default: return "<UNKNOWN>";

@@ -1,5 +1,5 @@
 /*
- * @(#) standard.vala                                 0.0.13   03/12/2026
+ * @(#) standard.vala                                 0.0.14   03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   Vitelle standard library.
  *
- * @version 0.0.13
+ * @version 0.0.14
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.0.14) bugfix in math_finite, removed an unused case in text_join
  *   2026-12-03(0.0.13) improved console interop API
  *   2026-11-28(0.0.12) added text_by_real
  *   2026-11-27(0.0.11) switched to gpl3
@@ -86,7 +87,7 @@ public class Standard {
   public static Atom math_tanh(Vec stack, int sp, int count) { return Atom.by_double(Math.tanh(stack.content[sp].as_double)); }
   public static Atom math_nan(Vec stack, int sp, int count) { return Atom.by_int(Math.isnan(stack.content[sp].as_double)); }
   public static Atom math_infinite(Vec stack, int sp, int count) { return Atom.by_int(Math.isinf(stack.content[sp].as_double)); }
-  public static Atom math_finite(Vec stack, int sp, int count) { return Atom.by_int(Math.isinf(stack.content[sp].as_double != 0 && Math.isnan(stack.content[sp].as_double) != 0 ? 1 : 0)); }
+  public static Atom math_finite(Vec stack, int sp, int count) { double x = stack.content[sp].as_double; return Atom.by_int(Math.isinf(x) == 0 && Math.isnan(x) == 0 ? 1 : 0); }
   public static Atom math_deg2rad(Vec stack, int sp, int count) { return Atom.by_double(stack.content[sp].as_double * Math.PI / 180.0); }
   public static Atom math_rag2deg(Vec stack, int sp, int count) { return Atom.by_double(stack.content[sp].as_double * 180.0 / Math.PI); }
   public static Atom math_e(Vec stack, int sp, int count) { return Atom.by_double(Math.E); }
@@ -200,14 +201,6 @@ public class Standard {
   public static Atom text_join(Vec stack, int sp, int count) {
     Vec vector = (Vec) stack.content[sp].as_object;
     var builder = new StringBuilder();
-    if (count == 2) {
-      string connector = stack.content[sp + 1].as_string;
-      for(int i = 0; i < vector.length; ++i) {
-        builder.append(vector.content[i].to_string());
-        builder.append(connector);
-      }
-      return Atom.by_string(builder.str);
-    }
     for(int i = 0; i < vector.length; ++i) {
       builder.append(vector.content[i].to_string());
     }

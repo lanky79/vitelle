@@ -1,5 +1,5 @@
 /*
- * @(#) vm.vala                                       0.0.23   03/12/2026
+ * @(#) vm.vala                                       0.0.24   03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   The vm and entry point.
  *
- * @version 0.0.23
+ * @version 0.0.24
  * @status  alpha
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.0.24) full review, bugfix in stdlib, documented VAR_ARGS.
  *   2026-12-03(0.0.23) improved console interaction: is safer now.
  *                      Finally handled signals. Checked that the header is CXE08VT.
  *   2026-11-28(0.0.22) finally we can have command line args, added text_by_real
@@ -95,11 +96,12 @@ public errordomain VirtualMachineError {
   INVALID_METHOD
 }
 public class VirtualMachine {
-  public const string VERSION = "0.0.23";
+  public const string VERSION = "0.0.24";
   public const uint8 FRAME_CALL = 1;
   public const uint8 FRAME_LOOP = 2;
   public const int VAR_BRANCH = -2;
   public const int VAR_OUT = -1;
+  private const int VAR_ARGS = 3;
   public static string lineSafeDecode(string value) {
     return value.replace("%0", "\0").replace("%a", "\n").replace("%d", "\r").replace("%5", "%");	
   }
@@ -294,7 +296,7 @@ public class VirtualMachine {
     for (int i = 1; i < args.length; ++i) {
       vector.push(Atom.by_string(args[i]));
     }
-    frames.create(3, Atom.by_object(vector));
+    frames.create(VAR_ARGS, Atom.by_object(vector));
 
     pc = 0;
     isRunning = true;

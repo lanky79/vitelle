@@ -1,5 +1,5 @@
 /*
- * @(#) frame.vala                                    0.1.1    27/11/2026
+ * @(#) frame.vala                                    0.1.2    03/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,12 @@
  *
  *   C1316 internal hash table.
  *
- * @version 0.1.1
+ * @version 0.1.2
  * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-03(0.1.2) added a comment to say that int32.min
+ *                     cannot be used for a key.
  *   2026-11-27(0.1.1) switched to gpl3
  *   2026-11-07(0.1.0) gone beta, removed unused features like yields
  *                     and signals, because we do not use them here.
@@ -48,6 +50,10 @@
  *   No signals, no yields.
  */
 public class Frame {
+  /*
+   * Reserved sentinel.
+   * Compiler must never emit this key.
+   */
   private const int EMPTY_SENTINEL = -2147483648;
   private const double MAX_LOAD_THRESHOLD = 0.75;
   private const int CAPACITY = 16; // grows with powers of two;
