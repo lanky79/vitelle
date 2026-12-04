@@ -1,0 +1,31 @@
+  # main
+! mc
+  mc.ret !
+  mc.rv 0
+  mc.inside 0
+  mc.i 0
+! mc.loop
+  # (mc.i > mc.n | mc.i = mc.n)*mc.end
+  mc.i mc.i + 1
+  mc.rx ' * 2 - 1
+  mc.ry ' * 2 - 1
+  # (mc.rx * mc.rx + mc.ry * mc.ry > 1)*mc.loop
+  mc.inside mc.inside + 1
+  # mc.loop
+! mc.end
+  mc.rv 4 * mc.inside / mc.n
+  # mc.ret
+! main
+  value 1000
+  n 0
+! loop
+  # (n = 4)*end
+  value value * 10
+  ? value
+  ? " "
+  mc.n value
+  # mc
+  &? mc.rv
+  n n + 1
+  # loop
+! end
