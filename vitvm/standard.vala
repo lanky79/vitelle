@@ -1,5 +1,5 @@
 /*
- * @(#) standard.vala                                 0.1.0    03/12/2026
+ * @(#) standard.vala                                 0.1.1    04/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   Vitelle standard library.
  *
- * @version 0.1.0
+ * @version 0.1.1
  * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-04(0.1.1) supported sign,log2,hypot
  *   2026-12-03(0.1.0) gone beta
  *   2026-12-03(0.0.14) bugfix in math_finite, removed an unused case in text_join
  *   2026-12-03(0.0.13) improved console interop API
@@ -90,7 +91,7 @@ public class Standard {
   public static Atom math_infinite(Vec stack, int sp, int count) { return Atom.by_int(Math.isinf(stack.content[sp].as_double)); }
   public static Atom math_finite(Vec stack, int sp, int count) { double x = stack.content[sp].as_double; return Atom.by_int(Math.isinf(x) == 0 && Math.isnan(x) == 0 ? 1 : 0); }
   public static Atom math_deg2rad(Vec stack, int sp, int count) { return Atom.by_double(stack.content[sp].as_double * Math.PI / 180.0); }
-  public static Atom math_rag2deg(Vec stack, int sp, int count) { return Atom.by_double(stack.content[sp].as_double * 180.0 / Math.PI); }
+  public static Atom math_rad2deg(Vec stack, int sp, int count) { return Atom.by_double(stack.content[sp].as_double * 180.0 / Math.PI); }
   public static Atom math_e(Vec stack, int sp, int count) { return Atom.by_double(Math.E); }
   public static Atom math_tau(Vec stack, int sp, int count) { return Atom.by_double(2.0 * Math.PI); }
   public static Atom math_clamp(Vec stack, int sp, int count) { 
@@ -121,6 +122,9 @@ public class Standard {
     return Atom.by_double(1.0);
   }
   public static Atom math_random(Vec stack, int sp, int count) { return Atom.by_double(Random.next_double()); }
+  public static Atom math_log2(Vec stack, int sp, int count) { return Atom.by_double(Math.log2(stack.content[sp].as_double)); }
+  public static Atom math_hypot(Vec stack, int sp, int count) { return Atom.by_double(Math.hypot(stack.content[sp].as_double, stack.content[sp + 1].as_double)); }
+  public static Atom math_sign(Vec stack, int sp, int count) { double x = stack.content[sp].as_double; return Atom.by_double(x < 0 ? -1 : x > 0 ? 1 : 0); }
   public static Atom list_make(Vec stack, int sp, int count) { return Atom.by_object(stack.clone(sp, count)); }
   public static Atom list_count(Vec stack, int sp, int count) {
     Vec vector = (Vec) stack.content[sp].as_object;

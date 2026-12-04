@@ -1,5 +1,5 @@
 /*
- * @(#) vm.vala                                       0.1.0    03/12/2026
+ * @(#) vm.vala                                       0.1.1    04/12/2026
  *
  * Vitvm
  *
@@ -24,10 +24,11 @@
  *
  *   The vm and entry point.
  *
- * @version 0.1.0
+ * @version 0.1.1
  * @status  beta
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-04(0.1.1) added math sign,log2,hypot
  *   2026-12-03(0.1.0) finally gone beta
  *   2026-12-03(0.0.24) full review, bugfix in stdlib, documented VAR_ARGS.
  *   2026-12-03(0.0.23) improved console interaction: is safer now.
@@ -97,7 +98,7 @@ public errordomain VirtualMachineError {
   INVALID_METHOD
 }
 public class VirtualMachine {
-  public const string VERSION = "0.1.0";
+  public const string VERSION = "0.1.1";
   public const uint8 FRAME_CALL = 1;
   public const uint8 FRAME_LOOP = 2;
   public const int VAR_BRANCH = -2;
@@ -145,7 +146,7 @@ public class VirtualMachine {
     Standard.math_infinite,
     Standard.math_finite,
     Standard.math_deg2rad,
-    Standard.math_rag2deg,
+    Standard.math_rad2deg,
     Standard.math_e,
     Standard.math_tau,
     Standard.math_clamp,
@@ -155,6 +156,9 @@ public class VirtualMachine {
     Standard.math_max,
     Standard.math_seed,
     Standard.math_random,
+    Standard.math_log2,
+    Standard.math_hypot,
+    Standard.math_sign,
     Standard.list_make,
     Standard.list_count,
     Standard.list_resize,
