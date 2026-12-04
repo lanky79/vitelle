@@ -4,9 +4,9 @@
 
 VITELLE (Very Itchy Tiny Engaging Little Language Extended) is a modern reinterpretation of the classic VTL-2 (Very Tiny Language 2) programming language.
 
-The goal of the project is not to reinvent VTL-2, but to remove historical limitations imposed by 1970s hardware while preserving the original spirit: a compact, expression-oriented language that is easy to learn, easy to embed, and pleasant to use for small programs.
+The goal of the project is not to reinvent VTL-2, but to remove historical limitations imposed by 1970s hardware while preserving the original spirit: a compact, expression-oriented language that is easy to learn, easy to embed, and actually usable for small programs.
 
-In 1976 while parents got married, Gary Shannon and Frank McCoy created VTL-2! Vitelle is a tribute to this special year.
+In 1976 while my parents got married, Gary Shannon and Frank McCoy created VTL-2! Vitelle is a tribute to this special year.
 
 Vitelle remains intentionally small. It is not intended to compete with general-purpose languages. Instead, it aims to provide a lightweight environment for experimentation, automation, numerical computing, and educational purposes.
 
@@ -20,7 +20,7 @@ Vitelle follows a few simple principles:
 - Provide a useful mathematical environment.
 - Favor simplicity over feature accumulation.
 
-The project values consistency more than language complexity.
+The project values consistency, minimalism and historical coherence, more than language complexity.
 
 ## Main Differences from VTL-2:
 
@@ -71,6 +71,8 @@ Few historical ambiguities have been removed.
 
 For example, the "=" character is no longer used for assignment, avoiding confusion between assignment and comparison operations.
 
+The "%" is a real remainder operator.
+
 Operator precedence is respected.
 
 The language remains compact while becoming easier to read and implement.
@@ -85,7 +87,7 @@ Whenever possible, complexity is removed rather than added.
 
 The project seeks to answer a simple question:
 
-What would VTL-2 look like if it had been designed today while remaining recognizably VTL-2?
+What would the VTL-2 look like if it were designed today with floating-point math in mind, while retaining its distinctive features?
 
 ### Example
 

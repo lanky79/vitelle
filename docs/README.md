@@ -75,7 +75,7 @@ The list of the supported function is as follows:
 - math.infinite
 - math.finite
 - math.deg2rad
-- math.rag2deg
+- math.rad2deg
 - math.e
 - math.tau
 - math.clamp
@@ -85,6 +85,9 @@ The list of the supported function is as follows:
 - math.max
 - math.seed
 - math.random
+- math.log2
+- math.hypot
+- math.sign
 - list.make
 - list.count
 - list.resize

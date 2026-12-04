@@ -1,5 +1,5 @@
 (*
- * @(#) vitelle.ebnf                                  1.0.0    24/11/2026
+ * @(#) vitelle.ebnf                                  1.0.1    04/12/2026
  *)
 
 (*
@@ -7,10 +7,11 @@
  *
  *   Very Itchy Tiny Engaging Little Language Extended
  * 
- * @version 1.0.0
+ * @version 1.0.1
  * @status  stable
  * @author  Alberto Innocenti
  * @changelog
+ *   2026-12-04(1.0.0) sync with vitelle.eg
  *   2026-11-24(1.0.0) sync with vitelle.eg
  *   2026-04-16(0.1.8) sync with vitelle.eg
  *   2026-04-09(0.1.7) sync with vitelle.eg
@@ -47,7 +48,8 @@ unary = ( '-' | '^' | '~' | '*' | '/' | '%' | '<' | '>' ), unary | power;
 power = primary, [ '^', power ] ;
 primary = identifier | literal | call | group ;
 literal = number | string | list ;
-number = digits, [ '.', digits ] ;
+number = digits, [ '.', digits ], [ exponent ] ;
+exponent = ( 'e' | 'E' ), [ '+' | '-' ], digits ;
 digits = digit, { digit } ;
 string = '"', { '<printable>' }, '"' ;
 list = '(', ')' ;
